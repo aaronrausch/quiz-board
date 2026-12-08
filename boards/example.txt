@@ -1,0 +1,20 @@
+# Example board. Lines that start with # are skipped.
+TITLE: Our Solar System
+TEAMS: Team A, Team B
+
+CATEGORY: Planets
+100 | This planet is closest to the Sun. | What is Mercury?
+200 | This planet is the largest in our solar system. | What is Jupiter?
+*300 | This planet is called the Red Planet. | What is Mars?
+
+CATEGORY: The Moon
+100 | The Moon travels around this planet. | What is Earth?
+200 | When we can see the whole lit side of the Moon, it is called this. | What is a full moon?
+300 | The first people walked on the Moon in this year. | What is 1969?
+
+CATEGORY: Earth in Motion
+100 | Earth spins once on its axis in about this many hours. | What is 24?
+200 | Earth takes about this long to travel once around the Sun. | What is one year?
+300 | Earth spins around this imaginary line. | What is its axis?
+
+FINAL: Stars | This is the star closest to Earth. | What is the Sun?

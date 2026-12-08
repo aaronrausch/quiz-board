@@ -1,0 +1,1925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Quiz Board</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --bg:#070b1f; --bg2:#0c1330; --panel:#141d46; --panel2:#1d2960; --line:#33408a; --line2:#4a59a8;
+  --tile:#1b3a9a; --tile-hi:#2449b4; --tile-used:#0a1029; --cat:#0f2460;
+  --gold:#ffd24a; --gold2:#ffe08a; --muted:#b9c3e8; --soft:#dfe6ff;
+  --right:#17803f; --wrong:#b3261e; --err-bg:#3a0d14; --err-line:#ff7b7b; --err-text:#ffd0c9;
+  --t0:#ff8a7a; --t1:#3fd6c4; --t2:#c7a8ff; --t3:#b8e35e;
+  --s:1;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html{background:#070b1f}
+body{background:#070b1f;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+body.v-game{overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit;margin:0}
+button{cursor:pointer}
+h1,h2{line-height:1.2}
+:focus{outline:3px solid #fff;outline-offset:2px}
+:focus:not(:focus-visible){outline:none}
+.cv:focus,.errors:focus{outline:none}
+.ic{display:inline-block;width:1.25em;height:1.25em;flex:none;vertical-align:-.22em;pointer-events:none}
+.ic svg{display:block;width:100%;height:100%}
+.hidden-input{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;margin:0 8px 8px 0;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:#fff;font-weight:650;line-height:1.2;text-align:center}
+.btn .ic{margin-right:8px}
+.btn .ic:last-child:not(:first-child){margin-right:0;margin-left:8px}
+.btn:hover{background:var(--panel2);border-color:var(--line2)}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:#1d1600}
+.btn.primary:hover{background:var(--gold2);border-color:var(--gold2)}
+.btn.ghost{background:transparent}
+.btn.ghost:hover{background:var(--panel)}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn.big{min-height:52px;padding:10px 26px;font-size:18px}
+.linklike{background:none;border:0;padding:0;color:var(--err-text);font-weight:700;text-decoration:underline}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--panel2);color:#fff}
+
+/* Start screen */
+.page{max-width:1000px;margin:0 auto;padding:24px 16px 56px}
+.brand{display:flex;align-items:center;margin:4px 0 6px}
+.brand svg{width:44px;height:44px;margin-right:12px;flex:none}
+.brand h1{font-size:32px;margin:0}
+.lead{color:var(--muted);margin:0 0 16px;font-size:17px}
+.resume{display:flex;width:100%;justify-content:flex-start;margin:0 0 14px;padding:12px 16px;border-color:var(--gold);font-size:18px;text-align:left}
+.resume .ic{color:var(--gold)}
+.resume span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board-text{display:block;width:100%;height:46vh;min-height:240px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:#fff;font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;font-size:15px;line-height:1.55;resize:vertical}
+.board-text::-webkit-input-placeholder{color:#8a96c6}
+.board-text::-moz-placeholder{color:#8a96c6;opacity:1}
+.board-text::placeholder{color:#8a96c6}
+.board-text:focus,.inp:focus{border-color:var(--gold)}
+.actions{display:flex;flex-wrap:wrap;align-items:center;margin-top:14px}
+.note{color:var(--muted);font-size:14px;margin:8px 0 0}
+.errors{background:var(--err-bg);border:2px solid var(--err-line);border-radius:12px;padding:12px 16px;margin:14px 0 4px}
+.errors h2{display:flex;align-items:center;font-size:18px;margin:0 0 6px}
+.errors h2 .ic{color:var(--err-line);margin-right:8px}
+.errors ul{margin:0;padding-left:22px}
+.errors li{margin:3px 0}
+.errors p{margin:6px 0 0;color:var(--err-text)}
+
+/* Editor */
+.ed-bar{display:flex;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.ed-bar h1{font-size:24px;margin:0 16px 8px 4px;flex:1 1 auto}
+.ed-tools{display:flex;flex-wrap:wrap}
+.ed-status{background:var(--panel);border-radius:10px;padding:10px 14px;margin:0 0 12px;color:var(--muted)}
+.ed-status .linklike{color:var(--gold)}
+.ed-meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);grid-gap:16px;gap:16px;margin:8px 0 18px;align-items:start}
+.field{display:block;margin:0 0 10px}
+.field>span,.lbl{display:block;font-size:14px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.inp{display:block;width:100%;min-height:42px;padding:8px 10px;border-radius:8px;border:2px solid var(--line);background:var(--bg2);color:#fff;font-size:16px;line-height:1.35}
+textarea.inp{resize:vertical}
+select.inp{padding:6px 8px}
+.ed-teams{display:flex;flex-wrap:wrap;align-items:center}
+.team-in{display:flex;align-items:center;margin:0 10px 8px 0;padding-left:8px;border-left:6px solid var(--tc);border-radius:6px}
+.team-in .inp{width:150px}
+.ed-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));grid-gap:16px;gap:16px}
+.ed-cat{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:12px}
+.ed-cat-head{display:flex;align-items:center;margin-bottom:6px}
+.ed-cat-head .inp{font-weight:800;margin-right:6px}
+.ed-clues{list-style:none;margin:0;padding:0}
+.ed-clue{border-top:1px solid var(--line);padding:10px 0}
+.ed-clue-top{display:flex;align-items:center;margin-bottom:6px}
+.ed-val{width:84px!important;margin-right:10px;color:var(--gold)!important;font-weight:800;text-align:center}
+.ed-dd{display:flex;align-items:center;flex:1 1 auto;font-size:14px;color:var(--muted);cursor:pointer;min-height:36px}
+.ed-dd input{width:20px;height:20px;margin:0 6px 0 0}
+.ed-q{margin-bottom:6px}
+.add-clue{margin:4px 0 0}
+.add-card{display:flex;align-items:center;justify-content:center;min-height:140px;border:2px dashed var(--line2);background:transparent;border-radius:14px;color:var(--muted);font-weight:700;font-size:17px}
+.add-card:hover{background:var(--panel);color:#fff}
+.add-card .ic{margin-right:8px}
+.ed-final{margin-top:22px;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:14px}
+.ed-final h2{display:flex;align-items:center;font-size:18px;margin:0 0 10px}
+.ed-final h2 .ic{margin-right:8px;color:var(--gold)}
+.opt{font-weight:500;color:var(--muted);font-size:14px;margin-left:8px}
+.ed-final-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);grid-gap:12px;gap:12px}
+.ed-foot{margin-top:18px}
+@media (max-width:760px){.ed-meta,.ed-final-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Dialogs */
+.overlay{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,5,16,.82)}
+.modal{width:100%;max-width:480px;max-height:100%;overflow:auto;background:#101942;border:2px solid var(--line2);border-radius:16px;padding:20px 22px 12px;box-shadow:0 20px 50px rgba(0,0,0,.5);font-size:16px;line-height:1.45}
+.modal.wide{max-width:880px}
+.modal h2{display:flex;align-items:center;font-size:22px;margin:0 0 8px}
+.modal h2 .ic{margin-right:10px;color:var(--gold)}
+.modal p{margin:0 0 12px;color:var(--muted)}
+.modal-actions{display:flex;flex-wrap:wrap;align-items:center;margin-top:12px}
+.copy-msg{font-weight:700;color:var(--gold);margin:0 12px 8px 4px}
+.ai-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-gap:2px 12px;gap:2px 12px}
+.ai-grid .wide-field{grid-column:1 / -1}
+.prompt-out{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;font-size:13px;height:210px}
+.stepper{display:flex;align-items:center;flex-wrap:wrap}
+.stepper .inp{width:130px;text-align:center;font-size:22px;font-weight:800;margin:0 8px 8px 0}
+.field-err{color:var(--err-text);font-weight:700;margin:2px 0 0;min-height:1.3em}
+.help-list{margin:0 0 6px;padding-left:20px}
+.help-list li{margin:4px 0}
+.fmt-ex{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;overflow:auto;white-space:pre;margin:0 0 12px}
+@media (max-width:640px){.ai-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.toast{position:fixed;left:50%;bottom:24px;z-index:60;max-width:90%;transform:translateX(-50%);padding:10px 18px;border-radius:999px;background:#fff;color:#0b1030;font-weight:700;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+
+/* Game: everything inside scales with the window */
+.game{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;padding:.6em;background:var(--bg);overflow:hidden;font-size:16px;font-size:calc(16px * var(--s));line-height:1.3}
+.game .btn{margin:0}
+.gbar{display:flex;align-items:center;flex:none;min-height:2.7em;margin-bottom:.45em}
+.gtitle{flex:1 1 auto;min-width:0;margin:0 .6em 0 .2em;font-size:1.45em;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tools{display:flex;flex:none}
+.tool{display:inline-flex;align-items:center;min-height:2.6em;padding:.3em .75em;margin-left:.4em;border-radius:.55em;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:.9em;font-weight:650;white-space:nowrap}
+.tool .ic{margin-right:.4em}
+.tool:hover{background:var(--panel);color:#fff}
+.tool[disabled]{opacity:.4;cursor:default}
+.tool[disabled]:hover{background:transparent;color:var(--muted)}
+.tool.hot{background:var(--gold);border-color:var(--gold);color:#1d1600}
+.board{flex:1 1 auto;min-height:0;display:grid;grid-gap:.45em;gap:.45em}
+.cat{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;padding:.3em .45em;border-radius:.45em;border-bottom:.2em solid var(--gold);background:var(--cat);overflow:hidden;text-align:center}
+.catx{width:100%;font-size:28px;font-weight:800;line-height:1.08;text-transform:uppercase;letter-spacing:.02em}
+.tile{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;padding:0;border:0;border-radius:.45em;background:var(--tile);color:var(--gold);font-size:40px;font-size:var(--vfs,40px);font-weight:800;line-height:1;text-shadow:0 .05em 0 rgba(0,0,0,.45);box-shadow:inset 0 -.2em 0 rgba(0,0,0,.2);font-variant-numeric:tabular-nums}
+.tile:hover{background:var(--tile-hi)}
+.tile:active{transform:scale(.98)}
+.tile.used{background:var(--tile-used);box-shadow:inset 0 0 0 1px #17204a;cursor:default}
+.tile.used:active{transform:none}
+.tile.empty{background:transparent;box-shadow:none}
+.teams{display:grid;grid-gap:.5em;gap:.5em;flex:none;margin-top:.5em}
+.team{position:relative;display:block;min-width:0;padding:.3em .6em .4em;border:0;border-top:.38em solid var(--tc);border-radius:.55em;background:var(--panel);color:#fff;text-align:center;line-height:1.1}
+.team:hover{background:var(--panel2)}
+.tname{display:block;padding:0 1.2em;font-size:1.3em;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tscore{display:block;margin-top:.05em;font-size:2.5em;font-weight:800;font-variant-numeric:tabular-nums}
+.team .tedit{position:absolute;top:.5em;right:.55em;width:1.05em;height:1.05em;color:var(--muted)}
+.t0{--tc:var(--t0)}.t1{--tc:var(--t1)}.t2{--tc:var(--t2)}.t3{--tc:var(--t3)}
+
+/* Clue, Daily Double and Final screens */
+.cv{background:var(--tile);padding:.7em 1.2em 1em}
+.cv-top{display:flex;align-items:center;flex:none;min-height:2.7em}
+.cv-top .side{flex:1 1 0;min-width:0;display:flex}
+.cv-top .tool{margin-left:0;border-color:rgba(255,255,255,.4);color:var(--soft)}
+.cv-top .tool:hover{background:rgba(0,0,0,.2)}
+.cv-meta{flex:0 1 auto;min-width:0;padding:0 .5em;font-size:1.45em;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--soft);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qbox{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;padding:.4em 0;overflow:hidden}
+.qtext{width:100%;font-size:60px;font-weight:700;line-height:1.2;text-align:center}
+.cv.revealed .qbox{flex:1.4 1 0}
+.abox{flex:1 1 0;min-height:0;display:flex;flex-direction:column;align-items:center;width:100%;padding-top:.5em;border-top:2px solid rgba(255,255,255,.3)}
+.alabel{flex:none;margin-bottom:.15em;font-size:.95em;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--gold2)}
+.abody{flex:1 1 0;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.atext{width:100%;font-size:52px;font-weight:800;line-height:1.15;text-align:center;color:var(--gold)}
+.cv-actions{flex:none;display:flex;justify-content:center;margin-top:.6em}
+.btn.huge{min-height:2.3em;padding:.3em 1.4em;border-radius:.6em;font-size:1.5em;border-width:.1em}
+.btn.huge .ic{margin-right:.4em}
+.btn.huge .ic:last-child:not(:first-child){margin-right:0;margin-left:.4em}
+.score-row{display:grid;grid-gap:.6em;gap:.6em;width:100%}
+.sc-team{min-width:0;padding:.35em .5em .5em;border-top:.35em solid var(--tc);border-radius:.55em;background:rgba(5,10,35,.55)}
+.sc-name{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:.35em}
+.sc-n{min-width:0;font-size:1.2em;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-s{margin-left:.4em;font-size:1.4em;font-weight:800;font-variant-numeric:tabular-nums}
+.sc-btns{display:flex}
+.mark{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;min-height:2.3em;padding:.15em .3em;border-radius:.45em;border:.1em solid rgba(255,255,255,.55);background:transparent;color:#fff;font-size:1.25em;font-weight:800;white-space:nowrap}
+.mark+.mark{margin-left:.4em}
+.mark .ic{margin-right:.25em}
+.mark:hover{background:rgba(255,255,255,.12)}
+.mark.plus.on{background:var(--right);border-color:#8ee8b0}
+.mark.minus.on{background:var(--wrong);border-color:#ffaaa3}
+.done-btn{font-size:1.3em;padding:.3em 1em;border-radius:.55em;white-space:nowrap;min-height:0}
+.stage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.kicker{font-size:1.9em;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.stage-ask{margin:0 0 .7em;font-size:1.7em;font-weight:700}
+.dd-title{margin-bottom:.25em;font-size:6em;font-weight:900;line-height:.95;text-transform:uppercase;color:var(--gold);text-shadow:0 .06em 0 rgba(0,0,0,.35)}
+.picks{display:flex;flex-wrap:wrap;justify-content:center}
+.pick{display:flex;flex-direction:column;align-items:center;min-width:8em;max-width:16em;margin:.3em;padding:.4em 1em .5em;border:0;border-top:.35em solid var(--tc);border-radius:.6em;background:rgba(5,10,35,.6);color:#fff}
+.pick:hover{background:rgba(5,10,35,.9)}
+.pick-n{max-width:100%;font-size:1.5em;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick-s{font-size:1.1em;color:var(--soft)}
+.wager-label{margin-bottom:.3em;font-size:2em;font-weight:800}
+.wager-in{display:block;width:5.5em;max-width:100%;margin:0 auto;padding:.1em .2em;border-radius:.2em;border:.08em solid var(--gold);background:#0b1440;color:var(--gold);font-size:3.2em;font-weight:800;text-align:center}
+.wager-hint{margin:.4em 0 .1em;font-size:1.2em;color:var(--soft)}
+.wager-msg{min-height:1.4em;margin-bottom:.4em;font-size:1.2em;font-weight:700;color:var(--err-text)}
+.ghost-link{margin-top:.6em;background:none;border:0;color:var(--soft);font-size:1.05em;text-decoration:underline}
+.fin-cat{max-width:100%;margin:.2em 0 .45em;padding:.1em .5em;border:.05em solid rgba(255,255,255,.5);border-radius:.2em;font-size:5em;font-weight:900;line-height:1.08;overflow-wrap:break-word;word-wrap:break-word}
+.fw-grid{display:grid;grid-gap:.8em;gap:.8em;width:100%;max-width:62em;margin:0 0 .6em}
+.fw-team{display:block;min-width:0;padding:.5em .7em .4em;border-top:.35em solid var(--tc);border-radius:.6em;background:rgba(5,10,35,.55);text-align:center}
+.fw-name{display:block;font-size:1.4em;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fw-score{display:block;margin-bottom:.4em;color:var(--soft)}
+.fw-team .wager-in{font-size:2.2em;width:100%;max-width:5em}
+.fw-hint{display:block;margin-top:.3em;color:var(--soft)}
+.fw-err{display:block;min-height:1.3em;font-weight:700;color:var(--err-text)}
+.res-list{width:100%;max-width:42em;margin:.6em 0 1em;padding:0;list-style:none}
+.res-row{display:flex;align-items:center;margin-bottom:.5em;padding:.4em .9em;border:.12em solid transparent;border-left:.45em solid var(--tc);border-radius:.6em;background:rgba(5,10,35,.55);text-align:left}
+.res-row.win{border-color:var(--gold);border-left-color:var(--tc)}
+.res-rank{width:2.4em;flex:none;font-size:1.7em;font-weight:900;color:var(--soft)}
+.res-name{flex:1 1 auto;min-width:0;font-size:2.2em;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res-win{display:inline-flex;align-items:center;flex:none;margin-left:.6em;font-size:1.3em;font-weight:800;color:var(--gold)}
+.res-win .ic{margin-right:.25em}
+.res-score{flex:none;margin-left:.6em;font-size:2.8em;font-weight:900;font-variant-numeric:tabular-nums}
+.wrap-any{overflow-wrap:break-word;word-wrap:break-word;word-break:break-word}
+
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes popIn{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+.fade{animation:fadeIn .16s ease-out}
+.pop{animation:popIn .3s ease-out}
+@media (prefers-reduced-motion:reduce){
+  .fade,.pop{animation:none}
+  .toast{transition:none}
+  .tile:active{transform:none}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal-root"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<noscript><p style="padding:24px">Quiz Board needs JavaScript turned on.</p></noscript>
+
+<!-- A copy of boards/example.txt, used when the page is opened straight from a file. -->
+<script type="text/plain" id="example-board">
+# Example board. Lines that start with # are skipped.
+TITLE: Our Solar System
+TEAMS: Team A, Team B
+
+CATEGORY: Planets
+100 | This planet is closest to the Sun. | What is Mercury?
+200 | This planet is the largest in our solar system. | What is Jupiter?
+*300 | This planet is called the Red Planet. | What is Mars?
+
+CATEGORY: The Moon
+100 | The Moon travels around this planet. | What is Earth?
+200 | When we can see the whole lit side of the Moon, it is called this. | What is a full moon?
+300 | The first people walked on the Moon in this year. | What is 1969?
+
+CATEGORY: Earth in Motion
+100 | Earth spins once on its axis in about this many hours. | What is 24?
+200 | Earth takes about this long to travel once around the Sun. | What is one year?
+300 | Earth spins around this imaginary line. | What is its axis?
+
+FINAL: Stars | This is the star closest to Earth. | What is the Sun?
+</script>
+
+<script id="board-format">
+/* Board text: read it (plain text, spreadsheet tabs or CSV) and write it. No page access here. */
+var BoardFormat = (function () {
+  'use strict';
+  var MAX_CATS = 6, MAX_CLUES = 6, MIN_TEAMS = 2, MAX_TEAMS = 4, MAX_VALUE = 100000;
+  var NEED_QA = 'a clue needs a question and an answer separated by |';
+  var RX = {
+    title: /^title\s*:\s*(.*)$/i,
+    teams: /^teams?\s*:\s*(.*)$/i,
+    category: /^category\s*\d*\s*:\s*(.*)$/i,
+    final: /^final(?:\s+(?:round|jeopardy|question|clue))?\s*:\s*(.*)$/i,
+    cellTitle: /^title\s*(?::|$)\s*(.*)$/i,
+    cellTeams: /^teams?\s*(?::|$)\s*(.*)$/i,
+    cellFinal: /^final(?:\s+(?:round|jeopardy|question|clue))?\s*(?::|$)\s*(.*)$/i
+  };
+  var YES = /^(y|yes|x|true|1|dd|daily ?double|\*|✓|✔)$/i;
+
+  function trim(s) { return String(s == null ? '' : s).replace(/^\s+|\s+$/g, ''); }
+  function err(line, msg) { return { line: line, msg: msg }; }
+  function short(s) { s = trim(s); return s.length > 30 ? s.slice(0, 28) + '…' : s; }
+  function quote(s) { return '“' + short(s) + '”'; }
+
+  function normalize(text) {
+    return String(text == null ? '' : text)
+      .replace(/^﻿/, '')
+      .replace(/\r\n?/g, '\n')
+      .replace(/[   ]/g, ' ');
+  }
+
+  // Blank lines, # comments, code fences and markdown table dividers are skipped.
+  function isNoise(t) {
+    if (t === '') return true;
+    if (t.charAt(0) === '#') return true;
+    if (/^(```|~~~)/.test(t)) return true;
+    if (/^\|?[\s:|-]*-{2,}[\s:|-]*$/.test(t)) return true;
+    return false;
+  }
+
+  function stripBold(t) {
+    return /^\*\*\s*(title|teams?|category|final)/i.test(t) ? t.replace(/\*\*/g, '') : t;
+  }
+
+  function parseValue(raw) {
+    var s = trim(raw), dd = false;
+    if (s.charAt(0) === '*') { dd = true; s = trim(s.slice(1)); }
+    if (s.charAt(s.length - 1) === '*') { dd = true; s = trim(s.slice(0, -1)); }
+    s = s.replace(/^\$\s*/, '').replace(/,/g, '');
+    if (s === '') return { dd: dd, value: null };
+    if (!/^\d+$/.test(s)) return { dd: dd, bad: true };
+    var v = parseInt(s, 10);
+    if (v < 1 || v > MAX_VALUE) return { dd: dd, bad: true };
+    return { dd: dd, value: v };
+  }
+
+  function looksLikeValue(s) {
+    s = trim(s);
+    return s !== '' && /^\*?\s*\$?\s*[\d,]*\s*\*?$/.test(s);
+  }
+
+  function splitPipes(t) {
+    var parts = t.split('|');
+    for (var i = 0; i < parts.length; i++) parts[i] = trim(parts[i]);
+    if (parts.length > 1 && parts[0] === '') parts.shift();
+    if (parts.length > 1 && parts[parts.length - 1] === '') parts.pop();
+    return parts;
+  }
+
+  function splitTeams(s) {
+    var out = [], parts = String(s).split(/[,;]/);
+    for (var i = 0; i < parts.length; i++) {
+      var p = trim(parts[i]);
+      if (p) out.push(p.slice(0, 40));
+    }
+    return out;
+  }
+
+  function teamsError(n) { return err(n, 'list 2 to 4 team names, separated by commas.'); }
+
+  /* ---- plain text format ---- */
+  function parseText(lines) {
+    var b = { title: '', teams: null, categories: [], final: null };
+    var errs = [], cat = null, finalLine = 0, warnedNoCat = false;
+    for (var i = 0; i < lines.length; i++) {
+      var n = i + 1, t = trim(lines[i]), m;
+      if (isNoise(t)) continue;
+      t = stripBold(t);
+      var hasPipe = t.indexOf('|') !== -1;
+      if (!hasPipe && (m = RX.title.exec(t))) { b.title = trim(m[1]); continue; }
+      if (!hasPipe && (m = RX.teams.exec(t))) {
+        var teams = splitTeams(m[1]);
+        if (!teams.length) continue;
+        if (teams.length < MIN_TEAMS || teams.length > MAX_TEAMS) errs.push(teamsError(n));
+        else b.teams = teams;
+        continue;
+      }
+      if (!hasPipe && (m = RX.category.exec(t))) {
+        cat = { name: trim(m[1]), line: n, clues: [] };
+        if (!cat.name) errs.push(err(n, 'write the category name after CATEGORY:'));
+        b.categories.push(cat);
+        continue;
+      }
+      if ((m = RX.final.exec(t))) {
+        if (finalLine) { errs.push(err(n, 'there can only be one FINAL line.')); continue; }
+        finalLine = n;
+        var fp = splitPipes(m[1]);
+        if (fp.length !== 3 || !fp[0] || !fp[1] || !fp[2]) errs.push(err(n, 'FINAL needs a category, a clue and an answer, separated by |'));
+        else b.final = { category: fp[0], clue: fp[1], answer: fp[2] };
+        continue;
+      }
+      if (hasPipe) {
+        if (cat) cat.tried = true;
+        var p = splitPipes(t), v, clue, answer;
+        if (p.length > 3) { errs.push(err(n, 'there are too many | marks. Use | only between the value, the clue and the answer.')); continue; }
+        if (p.length === 3) {
+          v = parseValue(p[0]); clue = p[1]; answer = p[2];
+          if (v.bad) { errs.push(err(n, quote(p[0]) + ' should be a point value, like 300.')); continue; }
+        } else if (p.length === 2 && !looksLikeValue(p[0])) {
+          v = { dd: false, value: null }; clue = p[0]; answer = p[1];
+        } else { errs.push(err(n, NEED_QA)); continue; }
+        if (!clue || !answer) { errs.push(err(n, NEED_QA)); continue; }
+        if (!cat) {
+          if (!warnedNoCat) errs.push(err(n, 'add a CATEGORY: line above this clue.'));
+          warnedNoCat = true;
+          continue;
+        }
+        cat.clues.push({ value: v.value, clue: clue, answer: answer, dd: v.dd, line: n });
+        continue;
+      }
+      errs.push(err(n, 'this line doesn’t fit the format. A clue line looks like 100 | clue | answer'));
+    }
+    return finish(b, errs, 'text');
+  }
+
+  /* ---- spreadsheet rows: tab-separated (pasted from Sheets/Excel) or CSV ---- */
+  function parseDelimited(text, delim) {
+    var rows = [], row = [], cell = '', inQ = false, line = 1, rowLine = 1;
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charAt(i);
+      if (inQ) {
+        if (c === '"') {
+          if (text.charAt(i + 1) === '"') { cell += '"'; i++; } else inQ = false;
+        } else {
+          if (c === '\n') line++;
+          cell += c;
+        }
+      } else if (c === '"' && trim(cell) === '') { inQ = true; cell = ''; }
+      else if (c === delim) { row.push(cell); cell = ''; }
+      else if (c === '\n') { row.push(cell); rows.push({ cells: row, line: rowLine }); row = []; cell = ''; line++; rowLine = line; }
+      else cell += c;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push({ cells: row, line: rowLine }); }
+    return rows;
+  }
+
+  function headerMap(cells) {
+    var map = {};
+    for (var i = 0; i < cells.length; i++) {
+      var c = trim(cells[i]).toLowerCase();
+      if (!c) continue;
+      if (map.cat == null && /categ/.test(c)) map.cat = i;
+      else if (map.dd == null && /(daily|double|^dd$|bonus)/.test(c)) map.dd = i;
+      else if (map.answer == null && /(answer|response|solution)/.test(c)) map.answer = i;
+      else if (map.clue == null && /(clue|question|prompt)/.test(c)) map.clue = i;
+      else if (map.value == null && /(value|point|score|amount|\$)/.test(c)) map.value = i;
+    }
+    return (map.cat == null || map.clue == null || map.answer == null) ? null : map;
+  }
+
+  function parseTable(text, delim) {
+    var rows = parseDelimited(text, delim);
+    var b = { title: '', teams: null, categories: [], final: null };
+    var errs = [], cols = { cat: 0, value: 1, clue: 2, answer: 3, dd: 4 };
+    var byName = {}, lastCat = null, headerSeen = false, finalLine = 0;
+    for (var r = 0; r < rows.length; r++) {
+      var cells = rows[r].cells.map(trim), n = rows[r].line, m;
+      if (!cells.join('')) continue;
+      var first = stripBold(cells[0] || '');
+      if (first.charAt(0) === '#' || /^(```|~~~)/.test(first)) continue;
+      if (!headerSeen && /^categ/i.test(first)) {
+        var hm = headerMap(cells);
+        if (hm) { cols = hm; headerSeen = true; continue; }
+      }
+      if ((m = RX.cellTitle.exec(first))) {
+        b.title = trim(m[1]) || cells.slice(1).filter(Boolean)[0] || '';
+        continue;
+      }
+      if ((m = RX.cellTeams.exec(first))) {
+        var tl = splitTeams([m[1]].concat(cells.slice(1)).join(','));
+        if (!tl.length) continue;
+        if (tl.length < MIN_TEAMS || tl.length > MAX_TEAMS) errs.push(teamsError(n));
+        else b.teams = tl;
+        continue;
+      }
+      if ((m = RX.cellFinal.exec(first))) {
+        if (finalLine) { errs.push(err(n, 'there can only be one FINAL row.')); continue; }
+        finalLine = n;
+        var vcell = cols.value != null ? (cells[cols.value] || '') : '';
+        var fcat = trim(m[1]) || (vcell && !looksLikeValue(vcell) ? vcell : '');
+        var fq = cells[cols.clue] || '', fa = cells[cols.answer] || '';
+        if (!fcat || !fq || !fa) errs.push(err(n, 'the FINAL row needs a category (like FINAL: Stars), a clue and an answer.'));
+        else b.final = { category: fcat, clue: fq, answer: fa };
+        continue;
+      }
+      var name = first || (lastCat ? lastCat.name : '');
+      if (!name) { errs.push(err(n, 'the Category cell is empty.')); continue; }
+      var vraw = cols.value != null ? (cells[cols.value] || '') : '';
+      var v = parseValue(vraw);
+      var clue = cells[cols.clue] || '', answer = cells[cols.answer] || '';
+      var ddCell = cols.dd != null ? (cells[cols.dd] || '') : '';
+      if (v.bad) { errs.push(err(n, quote(vraw) + ' should be a point value, like 300.')); continue; }
+      if (!clue || !answer) { errs.push(err(n, 'this row needs both a clue and an answer.')); continue; }
+      var key = 'k:' + name.toLowerCase();
+      var cat = byName[key];
+      if (!cat) { cat = { name: name, line: n, clues: [] }; byName[key] = cat; b.categories.push(cat); }
+      lastCat = cat;
+      cat.clues.push({ value: v.value, clue: clue, answer: answer, dd: v.dd || YES.test(ddCell), line: n });
+    }
+    return finish(b, errs, delim === '\t' ? 'tsv' : 'csv');
+  }
+
+  /* ---- shared checks ---- */
+  function finish(b, errs, format) {
+    if (!b.categories.length) errs.push(err(0, 'No categories found. Start each category with a line like CATEGORY: Planets'));
+    if (b.categories.length > MAX_CATS) errs.push(err(b.categories[MAX_CATS].line, 'this is category 7, but a board can have at most 6.'));
+    for (var i = 0; i < b.categories.length && i < MAX_CATS; i++) {
+      var c = b.categories[i];
+      if (!c.clues.length && c.name && !c.tried) errs.push(err(c.line, quote(c.name) + ' has no clues yet.'));
+      if (c.clues.length > MAX_CLUES) errs.push(err(c.clues[MAX_CLUES].line, quote(c.name) + ' already has 6 clues, the most a category can have.'));
+    }
+    errs.forEach(function (e, k) { e.k = k; });
+    errs.sort(function (a, c) {
+      var la = a.line || 1e9, lc = c.line || 1e9;
+      return la - lc || a.k - c.k;
+    });
+    errs.forEach(function (e) { delete e.k; });
+    var board = {
+      title: b.title,
+      teams: b.teams || ['Team 1', 'Team 2'],
+      categories: b.categories.slice(0, MAX_CATS).map(function (c) {
+        return {
+          name: c.name,
+          clues: c.clues.slice(0, MAX_CLUES).map(function (q, k) {
+            return { value: q.value == null ? (k + 1) * 100 : q.value, clue: q.clue, answer: q.answer, dd: !!q.dd };
+          })
+        };
+      }),
+      final: b.final
+    };
+    return { board: board, errors: errs, format: format };
+  }
+
+  function detect(text) {
+    var lines = text.split('\n'), meaningful = [], i, t;
+    for (i = 0; i < lines.length; i++) {
+      t = trim(lines[i]);
+      if (!isNoise(t)) meaningful.push(t);
+    }
+    if (!meaningful.length) return 'empty';
+    if (/^"?categ[a-z ]*"?\s*\t/i.test(meaningful[0])) return 'tsv';
+    if (/^"?categ[a-z ]*"?\s*,/i.test(meaningful[0])) return 'csv';
+    var tabs = 0, pipes = 0, commas = 0, directive = false;
+    for (i = 0; i < meaningful.length; i++) {
+      t = meaningful[i];
+      if (t.indexOf('|') === -1 && t.indexOf('\t') === -1 && RX.category.test(stripBold(t))) directive = true;
+      if (t.indexOf('\t') !== -1) tabs++;
+      if (t.indexOf('|') !== -1) pipes++;
+      if (t.indexOf(',') !== -1) commas++;
+    }
+    if (directive) return 'text';
+    if (tabs && tabs * 2 >= meaningful.length) return 'tsv';
+    if (pipes) return 'text';
+    if (commas && commas * 2 >= meaningful.length) return 'csv';
+    return 'text';
+  }
+
+  function parse(text) {
+    var norm = normalize(text), fmt = detect(norm);
+    if (fmt === 'empty') return { board: null, errors: [err(0, 'The box is empty. Paste a board first.')], format: 'text' };
+    if (fmt === 'tsv') return parseTable(norm, '\t');
+    if (fmt === 'csv') return parseTable(norm, ',');
+    return parseText(norm.split('\n'));
+  }
+
+  /* ---- writing ---- */
+  function clean(s) {
+    return trim(String(s == null ? '' : s).replace(/\|/g, '/').replace(/\s+/g, ' '));
+  }
+  function cleanTeam(s) { return clean(s).replace(/[,;]/g, ' ').replace(/\s+/g, ' ').slice(0, 40); }
+
+  function toText(board) {
+    var out = [];
+    if (board.title) out.push('TITLE: ' + clean(board.title));
+    out.push('TEAMS: ' + board.teams.map(cleanTeam).join(', '));
+    board.categories.forEach(function (c) {
+      out.push('');
+      out.push('CATEGORY: ' + clean(c.name));
+      c.clues.forEach(function (q) {
+        out.push((q.dd ? '*' : '') + q.value + ' | ' + clean(q.clue) + ' | ' + clean(q.answer));
+      });
+    });
+    if (board.final) {
+      out.push('');
+      out.push('FINAL: ' + clean(board.final.category) + ' | ' + clean(board.final.clue) + ' | ' + clean(board.final.answer));
+    }
+    return out.join('\n') + '\n';
+  }
+
+  return {
+    parse: parse, toText: toText, clean: clean, cleanTeam: cleanTeam,
+    limits: { cats: MAX_CATS, clues: MAX_CLUES, minTeams: MIN_TEAMS, maxTeams: MAX_TEAMS, value: MAX_VALUE }
+  };
+})();
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var F = BoardFormat;
+  var K = { text: 'quizboard.text', game: 'quizboard.game', draft: 'quizboard.draft', view: 'quizboard.view', ai: 'quizboard.ai' };
+  var app = document.getElementById('app');
+  var modalRoot = document.getElementById('modal-root');
+  var toastEl = document.getElementById('toast');
+  var IS_MAC = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent || '');
+  var CAN_UPLOAD = !!(window.FileReader && window.File);
+
+  var S = {
+    view: 'start', text: '', errors: null, errFormat: 'text',
+    game: null, draft: null, edErrors: null, edErrTitle: '', edStatus: '',
+    kbd: false, scale: 1, anim: null, lastTile: null
+  };
+
+  /* ---------- Storage: every read and write is guarded; the game works without it ---------- */
+  var store = {
+    get: function (k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { window.localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+    getJSON: function (k) { var s = store.get(k); if (!s) return null; try { return JSON.parse(s); } catch (e) { return null; } },
+    setJSON: function (k, v) { var s; try { s = JSON.stringify(v); } catch (e) { return false; } return store.set(k, s); }
+  };
+  store.ok = (function () {
+    try { var k = 'quizboard.test'; window.localStorage.setItem(k, '1'); window.localStorage.removeItem(k); return true; } catch (e) { return false; }
+  })();
+
+  /* ---------- Small helpers ---------- */
+  function trim(s) { return String(s == null ? '' : s).replace(/^\s+|\s+$/g, ''); }
+  function str(v) { return v == null ? '' : String(v); }
+  function toArray(list) { return Array.prototype.slice.call(list); }
+  function idxs(n) { var a = []; for (var i = 0; i < n; i++) a.push(i); return a; }
+  function zeros(n) { var a = []; for (var i = 0; i < n; i++) a.push(0); return a; }
+  function fmt(n) {
+    var a = Math.abs(Math.round(n));
+    return (n < 0 ? '−' : '') + String(a).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function signed(n) { return (n < 0 ? '−' : '+') + fmt(Math.abs(n)); }
+  function ordinal(n) { return n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'); }
+  function slug(s) { return (trim(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)) || 'quiz-board'; }
+
+  function h(tag, props) {
+    var el = document.createElement(tag), k, v;
+    if (props) {
+      for (k in props) {
+        if (!Object.prototype.hasOwnProperty.call(props, k)) continue;
+        v = props[k];
+        if (v == null || v === false) continue;
+        if (k === 'class') el.className = v;
+        else if (k === 'text') el.textContent = v;
+        else if (k.indexOf('on') === 0) el.addEventListener(k.slice(2), v);
+        else if (k === 'value' || k === 'checked' || k === 'disabled') el[k] = v;
+        else el.setAttribute(k, v === true ? '' : v);
+      }
+    }
+    for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+    return el;
+  }
+  function add(el, kid) {
+    if (kid == null || kid === false) return;
+    if (Array.isArray(kid)) { for (var i = 0; i < kid.length; i++) add(el, kid[i]); return; }
+    el.appendChild(typeof kid === 'object' ? kid : document.createTextNode(String(kid)));
+  }
+
+  var ICONS = {
+    play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>',
+    upload: '<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/>',
+    download: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/>',
+    file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+    edit: '<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14 7l3 3"/>',
+    spark: '<path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 16v4M16.5 18h4"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6M12 17h.01"/>',
+    back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    home: '<path d="M4 11 12 4l8 7M6 9.5V20h4.5v-6h3v6H18V9.5"/>',
+    undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+    trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5v1.5A3 3 0 0 0 8 10.5M16 6h3v1.5a3 3 0 0 1-3 3M12 13v4M8.5 20h7M10 17h4v3h-4z"/>',
+    expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
+    restart: '<path d="M4 4v5h5"/><path d="M4.6 15a8 8 0 1 0 1.2-7.9L4 9"/>',
+    copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15h-.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    alert: '<path d="M12 3 2.5 20h19z"/><path d="M12 10v4.5M12 17.5h.01"/>'
+  };
+  function icon(name, cls) {
+    var span = document.createElement('span');
+    span.className = 'ic' + (cls ? ' ' + cls : '');
+    span.setAttribute('aria-hidden', 'true');
+    span.innerHTML = '<svg viewBox="0 0 24 24" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[name] + '</svg>';
+    return span;
+  }
+  function logo() {
+    var span = document.createElement('span');
+    span.setAttribute('aria-hidden', 'true');
+    var cells = '';
+    for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++) {
+      cells += '<rect x="' + (8 + c * 11) + '" y="' + (8 + r * 11) + '" width="9" height="9" rx="2" fill="' + (r === 1 && c === 2 ? '#0a1029' : '#ffd24a') + '"/>';
+    }
+    span.innerHTML = '<svg viewBox="0 0 48 48" focusable="false"><rect x="1" y="1" width="46" height="46" rx="10" fill="#1b3a9a"/>' + cells + '</svg>';
+    return span.firstChild;
+  }
+
+  var toastTimer;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.className = 'toast show';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.className = 'toast'; }, 2600);
+  }
+
+  /* ---------- Scale: the game screens size themselves to the window, like a slide ---------- */
+  function computeScale() {
+    var w = window.innerWidth || document.documentElement.clientWidth || 1280;
+    var hh = window.innerHeight || document.documentElement.clientHeight || 720;
+    var s = Math.min(w / 1100, hh / 720);
+    s = Math.max(0.45, Math.min(2.4, s));
+    S.scale = s;
+    document.documentElement.style.setProperty('--s', s.toFixed(4));
+  }
+
+  function overflowing(el) {
+    var box = el.parentNode, cs = window.getComputedStyle(box);
+    var availH = box.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+    return el.offsetHeight > availH + 1 || el.scrollWidth > el.clientWidth + 1;
+  }
+  // Shrink a long text until it fits its box (a few layout passes, no loops per letter).
+  function fitOne(el, max, min) {
+    if (!el) return;
+    el.classList.remove('wrap-any');
+    el.style.fontSize = max + 'px';
+    if (!overflowing(el)) return;
+    var lo = min, hi = max;
+    for (var i = 0; i < 7; i++) {
+      var mid = (lo + hi) / 2;
+      el.style.fontSize = mid + 'px';
+      if (overflowing(el)) hi = mid; else lo = mid;
+    }
+    el.style.fontSize = lo + 'px';
+    if (overflowing(el)) el.classList.add('wrap-any');
+  }
+  // Category names share one size so the header row looks even.
+  function fitTogether(els, max, min) {
+    if (!els.length) return;
+    var size = max, i, over = false;
+    for (i = 0; i < els.length; i++) els[i].classList.remove('wrap-any');
+    for (var it = 0; it < 16; it++) {
+      for (i = 0; i < els.length; i++) els[i].style.fontSize = size + 'px';
+      over = false;
+      for (i = 0; i < els.length; i++) if (overflowing(els[i])) { over = true; break; }
+      if (!over || size <= min) break;
+      size = Math.max(min, size * 0.9);
+    }
+    if (over) for (i = 0; i < els.length; i++) els[i].classList.add('wrap-any');
+  }
+  function fitBoard(view) {
+    var grid = view.querySelector('.board');
+    if (!grid || !S.game) return;
+    var cell = grid.querySelector('.tile');
+    if (cell) {
+      var len = 1;
+      S.game.board.categories.forEach(function (c) { c.clues.forEach(function (q) { len = Math.max(len, String(q.value).length); }); });
+      var fs = Math.min(56 * S.scale, cell.clientHeight * 0.6, cell.clientWidth / (len * 0.64 + 1));
+      grid.style.setProperty('--vfs', Math.max(10, fs).toFixed(1) + 'px');
+    }
+    fitTogether(toArray(grid.querySelectorAll('.catx')), 28 * S.scale, 9);
+  }
+  function fitView(view) {
+    if (!view) return;
+    if (view.querySelector('.board')) { fitBoard(view); return; }
+    fitOne(view.querySelector('.qtext'), 62 * S.scale, 14);
+    fitOne(view.querySelector('.atext'), 56 * S.scale, 12);
+  }
+
+  /* ---------- Board helpers ---------- */
+  function key(c, r) { return c + '-' + r; }
+  function rowsOf(b) { var m = 0; b.categories.forEach(function (c) { m = Math.max(m, c.clues.length); }); return m; }
+  function clueAt(g, c, r) { var cat = g.board.categories[c]; return cat ? cat.clues[r] : null; }
+  function topValue(b) { var m = 0; b.categories.forEach(function (c) { c.clues.forEach(function (q) { m = Math.max(m, q.value); }); }); return m; }
+  function minValue(b) { var m = Infinity; b.categories.forEach(function (c) { c.clues.forEach(function (q) { m = Math.min(m, q.value); }); }); return m === Infinity ? 100 : m; }
+  function allUsed(g) {
+    for (var c = 0; c < g.board.categories.length; c++)
+      for (var r = 0; r < g.board.categories[c].clues.length; r++) if (!g.used[key(c, r)]) return false;
+    return true;
+  }
+  function maxWager(g, t) { return Math.max(t.score, topValue(g.board)); }
+  function parseWager(s, max) {
+    s = trim(s).replace(/[,\s$]/g, '');
+    if (!/^\d+$/.test(s)) return null;
+    var v = parseInt(s, 10);
+    return v <= max ? v : null;
+  }
+  function parseScore(s) {
+    s = trim(s).replace(/[,\s]/g, '').replace(/^[−–]/, '-');
+    if (!/^-?\d{1,8}$/.test(s)) return null;
+    return parseInt(s, 10);
+  }
+
+  function makeGame(board) {
+    return {
+      board: board,
+      teams: board.teams.map(function (n) { return { name: n, score: 0 }; }),
+      used: {}, history: [], mode: 'board', cur: null, fin: null
+    };
+  }
+  function gameStarted(g) {
+    if (!g) return false;
+    return g.history.length > 0 || Object.keys(g.used).length > 0 || g.mode !== 'board' || !!g.fin ||
+      g.teams.some(function (t) { return t.score !== 0; });
+  }
+  function validGame(g) {
+    try {
+      if (!g || !g.board || !Array.isArray(g.board.categories) || !g.board.categories.length) return null;
+      g.board.categories.forEach(function (c) {
+        if (!Array.isArray(c.clues)) throw new Error('bad');
+        c.name = str(c.name);
+        c.clues.forEach(function (q) { q.value = Number(q.value) || 0; q.clue = str(q.clue); q.answer = str(q.answer); q.dd = !!q.dd; });
+      });
+      if (!Array.isArray(g.teams) || g.teams.length < 2 || g.teams.length > 4) return null;
+      g.teams.forEach(function (t) { t.name = str(t.name) || 'Team'; t.score = Number(t.score) || 0; });
+      if (!g.used || typeof g.used !== 'object') g.used = {};
+      if (!Array.isArray(g.history)) g.history = [];
+      if (['board', 'clue', 'final'].indexOf(g.mode) === -1) g.mode = 'board';
+      if (g.mode === 'clue' && (!g.cur || !clueAt(g, g.cur.c, g.cur.r) || !Array.isArray(g.cur.marks))) { g.mode = 'board'; g.cur = null; }
+      if (g.mode === 'clue' && g.cur.dd && g.cur.step !== 'intro' && !g.teams[g.cur.team]) g.cur.step = 'intro';
+      if (g.fin && (!Array.isArray(g.fin.marks) || !Array.isArray(g.fin.wagers))) g.fin = null;
+      if (g.mode === 'final' && (!g.fin || !g.board.final)) g.mode = 'board';
+      return g;
+    } catch (e) { return null; }
+  }
+
+  function saveGame() { store.setJSON(K.game, S.game); }
+  var textTimer, draftTimer;
+  function saveTextSoon() { clearTimeout(textTimer); textTimer = setTimeout(saveTextNow, 400); }
+  function saveTextNow() { clearTimeout(textTimer); store.set(K.text, S.text); }
+  function saveDraftSoon() { clearTimeout(draftTimer); draftTimer = setTimeout(saveDraftNow, 300); }
+  function saveDraftNow() { clearTimeout(draftTimer); if (S.draft) store.setJSON(K.draft, S.draft); }
+  function flushSaves() { saveTextNow(); saveDraftNow(); }
+  window.addEventListener('pagehide', flushSaves);
+  window.addEventListener('beforeunload', flushSaves);
+
+  /* ---------- Dialogs (in-page, never alert/confirm) ---------- */
+  var M = null;
+  function focusables(root) {
+    return toArray(root.querySelectorAll('button, input, select, textarea, [href], [tabindex]:not([tabindex="-1"])'))
+      .filter(function (el) { return !el.disabled && el.offsetParent !== null; });
+  }
+  function openModal(kids, opts) {
+    opts = opts || {};
+    if (M) closeModal(true);
+    var box = h('div', { class: 'modal' + (opts.cls ? ' ' + opts.cls : ''), role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'modal-title' }, kids);
+    var ov = h('div', { class: 'overlay' }, box);
+    ov.addEventListener('mousedown', function (e) { if (e.target === ov) closeModal(); });
+    modalRoot.appendChild(ov);
+    app.setAttribute('aria-hidden', 'true');
+    M = { ov: ov, box: box, back: document.activeElement, onClose: opts.onClose };
+    var f = opts.focus || focusables(box)[0];
+    if (f) { try { f.focus(); } catch (e) { /* ignore */ } }
+    if (opts.after) opts.after();
+  }
+  function closeModal(silent) {
+    if (!M) return;
+    var m = M;
+    M = null;
+    if (m.ov.parentNode) m.ov.parentNode.removeChild(m.ov);
+    app.removeAttribute('aria-hidden');
+    if (m.onClose) m.onClose();
+    if (silent !== true && S.kbd && m.back && document.body.contains(m.back)) { try { m.back.focus(); } catch (e) { /* ignore */ } }
+  }
+  function trapTab(e) {
+    var list = focusables(M.box);
+    if (!list.length) { e.preventDefault(); return; }
+    var first = list[0], last = list[list.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    else if (!M.box.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+  }
+  // buttons: [{label, value, primary}]; resolves with the value, or null when dismissed.
+  function choose(title, message, buttons, focusIndex) {
+    return new Promise(function (resolve) {
+      var result = null;
+      var btns = buttons.map(function (b) {
+        return h('button', { class: 'btn' + (b.primary ? ' primary' : ''), onclick: function () { result = b.value; closeModal(); } }, b.label);
+      });
+      openModal([
+        h('h2', { id: 'modal-title', text: title }),
+        message ? h('p', { text: message }) : null,
+        h('div', { class: 'modal-actions' }, btns)
+      ], { focus: btns[focusIndex || 0], onClose: function () { resolve(result); } });
+    });
+  }
+  function confirmBox(title, message, okLabel) {
+    return choose(title, message, [{ label: okLabel, value: true, primary: true }, { label: 'Cancel', value: false }], 1)
+      .then(function (v) { return v === true; });
+  }
+  function field(label, el, cls) {
+    return h('label', { class: 'field' + (cls ? ' ' + cls : '') }, h('span', { text: label }), el);
+  }
+
+  /* ---------- Copy and download, with fallbacks for locked-down computers ---------- */
+  function selectAll(ta) {
+    try { ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); } catch (e) { /* ignore */ }
+  }
+  function copyFrom(ta, msg) {
+    var text = ta.value;
+    function say(s) { msg.textContent = s; }
+    function manual() { selectAll(ta); say('Press ' + (IS_MAC ? 'Cmd' : 'Ctrl') + '+C to copy'); }
+    function legacy() {
+      selectAll(ta);
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      if (ok) say('Copied!'); else manual();
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { say('Copied!'); }, legacy);
+        return;
+      }
+    } catch (e) { /* fall through */ }
+    legacy();
+  }
+  function downloadText(text, filename) {
+    var a = document.createElement('a');
+    if (!('download' in a) || !window.Blob || !window.URL || !window.URL.createObjectURL) return false;
+    try {
+      var blob = new Blob([text.replace(/\n/g, '\r\n')], { type: 'text/plain;charset=utf-8' });
+      var url = window.URL.createObjectURL(blob);
+      a.href = url;
+      a.download = filename;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { try { window.URL.revokeObjectURL(url); } catch (e) { /* ignore */ } if (a.parentNode) a.parentNode.removeChild(a); }, 2000);
+      return true;
+    } catch (e) { return false; }
+  }
+  function copyPanel(text, message) {
+    var ta = h('textarea', { class: 'inp prompt-out', readonly: true, rows: '10', spellcheck: 'false', 'aria-label': 'Board text', value: text });
+    var msg = h('span', { class: 'copy-msg', role: 'status', 'aria-live': 'polite' });
+    openModal([
+      h('h2', { id: 'modal-title' }, icon('copy'), 'Copy your board'),
+      h('p', { text: message || 'Select all and copy this text, then paste it into a document to keep it.' }),
+      ta,
+      h('div', { class: 'modal-actions' },
+        h('button', { class: 'btn primary', onclick: function () { copyFrom(ta, msg); } }, icon('copy'), 'Copy'),
+        msg,
+        h('button', { class: 'btn', onclick: function () { closeModal(); } }, 'Close'))
+    ], { cls: 'wide', focus: ta, after: function () { selectAll(ta); } });
+  }
+
+  /* ---------- Fullscreen (hidden when the browser can't do it) ---------- */
+  var FS = (function () {
+    var d = document, el = d.documentElement;
+    var req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+    var exit = d.exitFullscreen || d.webkitExitFullscreen || d.mozCancelFullScreen || d.msExitFullscreen;
+    var enabled = d.fullscreenEnabled || d.webkitFullscreenEnabled || d.mozFullScreenEnabled || d.msFullscreenEnabled;
+    function on() { return !!(d.fullscreenElement || d.webkitFullscreenElement || d.mozFullScreenElement || d.msFullscreenElement); }
+    function fail() { toast('Full screen isn’t allowed here. Try F11.'); }
+    function lockEsc() {
+      // Where supported, keep Esc for "back to board"; holding Esc still leaves full screen.
+      try { if (on() && navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).then(null, function () {}); } catch (e) { /* ignore */ }
+    }
+    function toggle() {
+      try {
+        var p = on() ? exit.call(d) : req.call(el);
+        if (p && typeof p.then === 'function') p.then(lockEsc, fail); else setTimeout(lockEsc, 300);
+      } catch (e) { fail(); }
+    }
+    return { ok: !!(req && exit && enabled), on: on, toggle: toggle };
+  })();
+  ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'].forEach(function (ev) {
+    document.addEventListener(ev, function () {
+      if (S.view === 'game' && S.game && S.game.mode === 'board') { computeScale(); render(); }
+    });
+  });
+
+  /* ---------- Navigation ---------- */
+  function render() {
+    app.innerHTML = '';
+    document.body.className = 'v-' + S.view;
+    if (S.view === 'game' && S.game) renderGame();
+    else if (S.view === 'editor') renderEditor();
+    else { S.view = 'start'; document.body.className = 'v-start'; renderStart(); }
+    S.anim = null;
+  }
+  function go(view) {
+    S.view = view;
+    store.set(K.view, view);
+    if (view === 'game') S.anim = 'open';
+    render();
+    if (view !== 'game') window.scrollTo(0, 0);
+  }
+
+  /* =================== Start screen =================== */
+  var PLACEHOLDER = 'TITLE: Our Solar System\nTEAMS: Team A, Team B\n\nCATEGORY: Planets\n100 | This planet is closest to the Sun. | What is Mercury?\n200 | This planet is the largest in our solar system. | What is Jupiter?\n*300 | This planet is called the Red Planet. | What is Mars?\n\nCATEGORY: The Moon\n100 | ... | ...\n\nFINAL: Stars | This is the star closest to Earth. | What is the Sun?';
+
+  function renderStart() {
+    var g = S.game;
+    var ta = h('textarea', {
+      class: 'board-text', id: 'board-text', spellcheck: 'false', autocomplete: 'off',
+      'aria-label': 'Board text', placeholder: PLACEHOLDER, value: S.text,
+      oninput: function () { S.text = ta.value; saveTextSoon(); }
+    });
+    app.appendChild(h('main', { class: 'page start' },
+      h('header', { class: 'brand' }, logo(), h('h1', { text: 'Quiz Board' })),
+      h('p', { class: 'lead', text: 'Paste a board and press Play, or use AI instructions to make one.' }),
+      g ? h('button', { class: 'btn resume', onclick: function () { go('game'); } },
+        icon('play'), h('span', { text: 'Resume: ' + (g.board.title || 'game in progress') })) : null,
+      ta,
+      S.errors ? errorBox(S.errors, S.errFormat, ta, 'Fix these lines, then press Play.') : null,
+      h('div', { class: 'actions' },
+        h('button', { class: 'btn primary big', onclick: playFromText }, icon('play'), 'Play'),
+        CAN_UPLOAD ? h('button', { class: 'btn', onclick: pickFile }, icon('upload'), 'Upload .txt') : null,
+        h('button', { class: 'btn', onclick: loadExample }, icon('file'), 'Load example'),
+        h('button', { class: 'btn', onclick: openEditorFromText }, icon('edit'), 'Open in editor'),
+        h('button', { class: 'btn', onclick: openAI }, icon('spark'), 'AI instructions'),
+        h('button', { class: 'btn ghost', onclick: openHelp }, icon('help'), 'Format help')),
+      store.ok ? null : h('p', { class: 'note', text: 'This browser isn’t saving, so a reload will start over.' })
+    ));
+  }
+
+  function errorBox(errors, format, ta, title) {
+    var label = (format === 'tsv' || format === 'csv') ? 'Row ' : 'Line ';
+    var shown = errors.slice(0, 12);
+    return h('div', { class: 'errors', role: 'alert', tabindex: '-1' },
+      h('h2', null, icon('alert'), title),
+      h('ul', null, shown.map(function (e) {
+        var where = null;
+        if (e.line) {
+          where = ta ? h('button', { class: 'linklike', onclick: function () { selectLine(ta, e.line); }, text: label + e.line }) : label + e.line;
+        }
+        return h('li', null, where, where ? ': ' : '', e.msg);
+      })),
+      errors.length > shown.length ? h('p', { text: 'And ' + (errors.length - shown.length) + ' more.' }) : null);
+  }
+  function focusErrors() {
+    var box = app.querySelector('.errors');
+    if (box) { try { box.focus(); } catch (e) { /* ignore */ } if (box.scrollIntoView) box.scrollIntoView(false); }
+  }
+
+  function selectLine(ta, n) {
+    var full = ta.value, lines = full.split('\n'), start = 0;
+    for (var i = 0; i < n - 1 && i < lines.length; i++) start += lines[i].length + 1;
+    var end = start + (lines[n - 1] || '').length;
+    try {
+      ta.value = full.slice(0, start);
+      var y = ta.scrollHeight;
+      ta.value = full;
+      ta.focus();
+      ta.setSelectionRange(start, end);
+      ta.scrollTop = Math.max(0, y - ta.clientHeight / 2);
+    } catch (e) { ta.value = full; }
+  }
+
+  function replaceText(newText, what) {
+    var apply = function () { S.text = newText; S.errors = null; saveTextNow(); render(); toast('Loaded ' + what); };
+    if (trim(S.text) && trim(S.text) !== trim(newText)) {
+      confirmBox('Replace the text in the box?', 'The board in the box will be replaced with ' + what + '.', 'Replace').then(function (ok) { if (ok) apply(); });
+    } else apply();
+  }
+
+  function playFromText() {
+    saveTextNow();
+    var res = F.parse(S.text);
+    if (res.errors.length) {
+      S.errors = res.errors; S.errFormat = res.format;
+      render(); focusErrors();
+      return;
+    }
+    S.errors = null;
+    startGame(res.board);
+  }
+
+  function startGame(board, onBegin) {
+    var begin = function () {
+      if (onBegin) onBegin();
+      S.game = makeGame(board);
+      S.lastTile = null;
+      saveGame();
+      go('game');
+    };
+    if (gameStarted(S.game)) {
+      confirmBox('Start a new game?', 'The game in progress will be replaced and its scores cleared.', 'Start new game')
+        .then(function (ok) { if (ok) begin(); });
+    } else begin();
+  }
+
+  var fileInput = null;
+  function pickFile() {
+    if (!fileInput) {
+      fileInput = h('input', { type: 'file', accept: '.txt,.csv,.tsv,text/plain,text/csv,text/tab-separated-values', class: 'hidden-input', tabindex: '-1', 'aria-hidden': 'true' });
+      fileInput.addEventListener('change', function () {
+        var f = fileInput.files && fileInput.files[0];
+        if (!f) return;
+        if (f.size > 1000000) { toast('That file is too big to be a board.'); fileInput.value = ''; return; }
+        var r = new FileReader();
+        r.onload = function () { fileInput.value = ''; replaceText(String(r.result || ''), f.name); };
+        r.onerror = function () { fileInput.value = ''; toast('That file couldn’t be opened. Paste the text instead.'); };
+        r.readAsText(f);
+      });
+      document.body.appendChild(fileInput);
+    }
+    try { fileInput.click(); } catch (e) { toast('Uploads are blocked here. Paste the text instead.'); }
+  }
+
+  function embeddedExample() {
+    var el = document.getElementById('example-board');
+    return el ? el.textContent.replace(/^\s*\n/, '') : '';
+  }
+  function loadExample() {
+    var done = function (t) { replaceText(t, 'the example board'); };
+    if (location.protocol === 'file:' || !window.fetch) { done(embeddedExample()); return; }
+    fetch('boards/example.txt', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(function (t) { done(F.parse(t).errors.length ? embeddedExample() : t); }, function () { done(embeddedExample()); });
+  }
+
+  function openEditorFromText() {
+    if (!trim(S.text)) {
+      if (!S.draft) S.draft = blankDraft();
+      go('editor');
+      return;
+    }
+    var res = F.parse(S.text);
+    if (res.errors.length) {
+      S.errors = res.errors; S.errFormat = res.format;
+      render(); focusErrors();
+      return;
+    }
+    var d = boardToDraft(res.board);
+    var useIt = function () { S.draft = d; S.edErrors = null; S.edStatus = ''; saveDraftNow(); go('editor'); };
+    if (S.draft && draftHasContent(S.draft) && JSON.stringify(S.draft) !== JSON.stringify(d)) {
+      choose('The editor already has a board', 'Open the board from the box, or keep editing the one you had?', [
+        { label: 'Use the board from the box', value: 'box', primary: true },
+        { label: 'Keep my editor board', value: 'keep' }
+      ]).then(function (v) {
+        if (v === 'box') useIt();
+        else if (v === 'keep') { S.edStatus = ''; go('editor'); }
+      });
+    } else useIt();
+  }
+
+  function openHelp() {
+    var items = [
+      'TITLE and TEAMS are optional. Use 2 to 4 teams.',
+      'Start each category with CATEGORY: and its name. Use 1 to 6 categories.',
+      'Write each clue as value | clue | answer, with 1 to 6 clues per category. Values are optional.',
+      'Put * before a value to make a Daily Double, like *300.',
+      'FINAL: category | clue | answer adds a Final Round.',
+      'Lines that start with # are skipped.',
+      'From a spreadsheet, use the columns Category, Value, Clue, Answer and Daily Double (yes or blank), then copy the cells and paste them. Rows that start with TITLE:, TEAMS: or FINAL: work there too.'
+    ];
+    openModal([
+      h('h2', { id: 'modal-title' }, icon('help'), 'Board format'),
+      h('pre', { class: 'fmt-ex', text: PLACEHOLDER }),
+      h('ul', { class: 'help-list' }, items.map(function (t) { return h('li', { text: t }); })),
+      h('div', { class: 'modal-actions' }, h('button', { class: 'btn', onclick: function () { closeModal(); } }, 'Close'))
+    ], { cls: 'wide' });
+  }
+
+  /* =================== AI instructions =================== */
+  function buildPrompt(f) {
+    var topic = trim(f.topic), grade = trim(f.grade) || '[grade]', teams = trim(f.teams) || 'Team 1, Team 2';
+    var nc = +f.cats || 5, nq = +f.clues || 5, vals = [];
+    for (var i = 1; i <= nq; i++) vals.push(i * 100);
+    var gradeTxt = /grade/i.test(grade) ? grade : grade + ' grade';
+    return [
+      'Write a quiz-board review game for a ' + gradeTxt + ' class. It works like a TV quiz show: categories go across the top, and clues are worth more points further down each column.',
+      '',
+      'Rules:',
+      '- Start with a short TITLE line, then a TEAMS line with these team names: ' + teams,
+      '- Make exactly ' + nc + (nc === 1 ? ' category' : ' categories') + ' with exactly ' + nq + (nq === 1 ? ' clue' : ' clues') + ' each.',
+      '- The point values in each category are ' + vals.join(', ') + '. Clues get harder down each column.',
+      '- Every clue must be answerable from the topic or text at the end of this message.',
+      '- Answers are short and have only one right answer. Phrase each answer as a question, like "What is Mars?"',
+      '- Use words a ' + gradeTxt + ' student can read.',
+      '- Mark exactly one clue as the Daily Double by putting * right before its value, like *300.',
+      '- End with one FINAL line that has its own category and a harder clue.',
+      '- Never use the | character inside a clue or an answer.',
+      '- Reply with ONLY the board in the exact format below, inside one code block, with nothing before or after it.',
+      '',
+      'Format (a small example on a different topic):',
+      '```',
+      'TITLE: Weather',
+      'TEAMS: Team 1, Team 2',
+      '',
+      'CATEGORY: Clouds',
+      '100 | These puffy white clouds look like cotton balls. | What are cumulus clouds?',
+      '*200 | These thin, wispy clouds form high in the sky. | What are cirrus clouds?',
+      '',
+      'CATEGORY: Weather Tools',
+      '100 | This tool measures temperature. | What is a thermometer?',
+      '200 | This tool measures how much rain falls. | What is a rain gauge?',
+      '',
+      'FINAL: Water Cycle | Water vapor cooling into tiny drops of liquid is called this. | What is condensation?',
+      '```',
+      '',
+      'Topic or text:',
+      '"""',
+      topic || '[Type the topic here, or paste the text the class read.]',
+      '"""'
+    ].join('\n');
+  }
+
+  function openAI() {
+    var saved = store.getJSON(K.ai) || {};
+    var f = {
+      topic: str(saved.topic), grade: saved.grade != null ? str(saved.grade) : '5th',
+      cats: +saved.cats || 5, clues: +saved.clues || 5, teams: saved.teams != null ? str(saved.teams) : 'Team 1, Team 2'
+    };
+    var out = h('textarea', { class: 'inp prompt-out', readonly: true, spellcheck: 'false', 'aria-label': 'Prompt to copy' });
+    var msg = h('span', { class: 'copy-msg', role: 'status', 'aria-live': 'polite' });
+    function update() { out.value = buildPrompt(f); msg.textContent = ''; store.setJSON(K.ai, f); }
+    function numSelect(val, onPick, label) {
+      var sel = h('select', { class: 'inp', 'aria-label': label });
+      for (var i = 1; i <= 6; i++) sel.appendChild(h('option', { value: String(i), selected: i === val }, String(i)));
+      sel.addEventListener('change', function () { onPick(+sel.value); update(); });
+      return sel;
+    }
+    var topic = h('textarea', { class: 'inp', rows: '3', value: f.topic, placeholder: 'For example: Chapter 4, The Water Cycle. Or paste a reading passage.',
+      oninput: function () { f.topic = topic.value; update(); } });
+    var grade = h('input', { type: 'text', class: 'inp', value: f.grade, oninput: function () { f.grade = grade.value; update(); } });
+    var teams = h('input', { type: 'text', class: 'inp', value: f.teams, oninput: function () { f.teams = teams.value; update(); } });
+    update();
+    openModal([
+      h('h2', { id: 'modal-title' }, icon('spark'), 'AI instructions'),
+      h('p', { text: 'Fill in the blanks, copy the prompt into any AI chatbot, then paste its board into the box on the start screen.' }),
+      h('div', { class: 'ai-grid' },
+        field('Topic or text', topic, 'wide-field'),
+        field('Grade', grade),
+        field('Categories', numSelect(f.cats, function (v) { f.cats = v; }, 'Number of categories')),
+        field('Clues each', numSelect(f.clues, function (v) { f.clues = v; }, 'Clues per category')),
+        field('Teams', teams)),
+      field('Prompt', out),
+      h('div', { class: 'modal-actions' },
+        h('button', { class: 'btn primary', onclick: function () { copyFrom(out, msg); } }, icon('copy'), 'Copy prompt'),
+        msg,
+        h('button', { class: 'btn', onclick: function () { closeModal(); } }, 'Close'))
+    ], { cls: 'wide', focus: topic });
+  }
+
+  /* =================== Editor =================== */
+  function blankClue(j) { return { value: String((j + 1) * 100), clue: '', answer: '', dd: false }; }
+  function blankCat(n) { var c = { name: '', clues: [] }; for (var j = 0; j < n; j++) c.clues.push(blankClue(j)); return c; }
+  function blankDraft() {
+    var cats = [];
+    for (var i = 0; i < 5; i++) cats.push(blankCat(5));
+    return { title: '', teams: ['Team 1', 'Team 2'], categories: cats, final: { category: '', clue: '', answer: '' } };
+  }
+  function boardToDraft(b) {
+    return {
+      title: b.title || '',
+      teams: b.teams.slice(),
+      categories: b.categories.map(function (c) {
+        return { name: c.name, clues: c.clues.map(function (q) { return { value: String(q.value), clue: q.clue, answer: q.answer, dd: !!q.dd }; }) };
+      }),
+      final: b.final ? { category: b.final.category, clue: b.final.clue, answer: b.final.answer } : { category: '', clue: '', answer: '' }
+    };
+  }
+  function draftHasContent(d) {
+    if (trim(d.title) || trim(d.final.category) || trim(d.final.clue) || trim(d.final.answer)) return true;
+    return d.categories.some(function (c) {
+      return trim(c.name) || c.clues.some(function (q) { return trim(q.clue) || trim(q.answer); });
+    });
+  }
+  function validDraft(d) {
+    try {
+      if (!d || !Array.isArray(d.categories) || !Array.isArray(d.teams)) return null;
+      var fin = d.final || {};
+      var out = {
+        title: str(d.title),
+        teams: d.teams.slice(0, 4).map(str),
+        categories: [],
+        final: { category: str(fin.category), clue: str(fin.clue), answer: str(fin.answer) }
+      };
+      while (out.teams.length < 2) out.teams.push('Team ' + (out.teams.length + 1));
+      d.categories.slice(0, 6).forEach(function (c) {
+        var clues = (c && Array.isArray(c.clues)) ? c.clues : [];
+        out.categories.push({
+          name: str(c && c.name),
+          clues: clues.slice(0, 6).map(function (q) { q = q || {}; return { value: str(q.value), clue: str(q.clue), answer: str(q.answer), dd: !!q.dd }; })
+        });
+      });
+      if (!out.categories.length) out.categories.push(blankCat(5));
+      return out;
+    } catch (e) { return null; }
+  }
+  function draftToBoard(d) {
+    var errs = [], cats = [];
+    d.categories.forEach(function (c, ci) {
+      var name = F.clean(c.name), label = name || ('Category ' + (ci + 1)), clues = [], tried = false;
+      c.clues.forEach(function (q, qi) {
+        var cq = F.clean(q.clue), ca = F.clean(q.answer);
+        if (!cq && !ca) return;
+        tried = true;
+        var where = label + ', clue ' + (qi + 1) + ': ';
+        if (!cq) { errs.push({ msg: where + 'add the clue.' }); return; }
+        if (!ca) { errs.push({ msg: where + 'add the answer.' }); return; }
+        var vs = trim(q.value).replace(/[$,\s]/g, ''), v;
+        if (vs === '') v = (clues.length + 1) * 100;
+        else if (!/^\d+$/.test(vs) || +vs < 1 || +vs > F.limits.value) { errs.push({ msg: where + 'the value should be a number, like 300.' }); return; }
+        else v = parseInt(vs, 10);
+        clues.push({ value: v, clue: cq, answer: ca, dd: !!q.dd });
+      });
+      if (!clues.length && !name && !tried) return;
+      if (!name) errs.push({ msg: label + ': add a category name.' });
+      else if (!clues.length && !tried) errs.push({ msg: name + ': add at least one clue and its answer.' });
+      cats.push({ name: name, clues: clues });
+    });
+    if (!cats.length) errs.push({ msg: 'Add at least one category with a clue and an answer.' });
+    var teams = d.teams.map(function (t, i) { return F.cleanTeam(t) || ('Team ' + (i + 1)); });
+    var fc = F.clean(d.final.category), fq = F.clean(d.final.clue), fa = F.clean(d.final.answer), fin = null;
+    if (fc || fq || fa) {
+      if (fc && fq && fa) fin = { category: fc, clue: fq, answer: fa };
+      else errs.push({ msg: 'Final Round: fill in the category, the clue and the answer, or leave all three empty.' });
+    }
+    return { board: { title: F.clean(d.title), teams: teams, categories: cats, final: fin }, errors: errs };
+  }
+
+  function renderEditor() {
+    if (!S.draft) S.draft = blankDraft();
+    var d = S.draft, i, j;
+    var teamEls = d.teams.map(function (t, ti) {
+      return h('div', { class: 'team-in t' + ti },
+        h('input', { type: 'text', class: 'inp', value: t, maxlength: '40', 'data-k': 'team:' + ti, 'aria-label': 'Team ' + (ti + 1) + ' name' }),
+        d.teams.length > 2 ? h('button', { class: 'icon-btn', 'data-act': 'del-team:' + ti, title: 'Remove this team', 'aria-label': 'Remove team ' + (ti + 1) }, icon('x')) : null);
+    });
+    var cards = d.categories.map(function (c, ci) {
+      var label = trim(c.name) || ('Category ' + (ci + 1));
+      return h('section', { class: 'ed-cat' },
+        h('div', { class: 'ed-cat-head' },
+          h('input', { type: 'text', class: 'inp', value: c.name, placeholder: 'Category ' + (ci + 1) + ' name', 'data-k': 'cat:' + ci, 'aria-label': 'Category ' + (ci + 1) + ' name' }),
+          d.categories.length > 1 ? h('button', { class: 'icon-btn', 'data-act': 'del-cat:' + ci, title: 'Remove this category', 'aria-label': 'Remove ' + label }, icon('trash')) : null),
+        h('ol', { class: 'ed-clues' }, c.clues.map(function (q, qi) {
+          var where = label + ' clue ' + (qi + 1);
+          return h('li', { class: 'ed-clue' },
+            h('div', { class: 'ed-clue-top' },
+              h('input', { type: 'text', inputmode: 'numeric', class: 'inp ed-val', value: q.value, placeholder: String((qi + 1) * 100), 'data-k': 'val:' + ci + ':' + qi, 'aria-label': where + ' value' }),
+              h('label', { class: 'ed-dd' }, h('input', { type: 'checkbox', checked: !!q.dd, 'data-k': 'dd:' + ci + ':' + qi }), 'Daily Double'),
+              h('button', { class: 'icon-btn', 'data-act': 'del-clue:' + ci + ':' + qi, title: 'Remove this clue', 'aria-label': 'Remove ' + where }, icon('x'))),
+            h('textarea', { class: 'inp ed-q', rows: '2', value: q.clue, placeholder: 'Clue', 'data-k': 'q:' + ci + ':' + qi, 'aria-label': where }),
+            h('input', { type: 'text', class: 'inp ed-a', value: q.answer, placeholder: 'Answer', 'data-k': 'a:' + ci + ':' + qi, 'aria-label': where + ' answer' }));
+        })),
+        c.clues.length < F.limits.clues ? h('button', { class: 'btn ghost add-clue', 'data-act': 'add-clue:' + ci }, icon('plus'), 'Clue') : null);
+    });
+    if (d.categories.length < F.limits.cats) cards.push(h('button', { class: 'add-card', 'data-act': 'add-cat' }, icon('plus'), 'Category'));
+
+    var status = null;
+    if (S.edStatus) {
+      status = h('p', { class: 'ed-status', role: 'status' },
+        'Saved ' + S.edStatus + ' to your downloads. Didn’t download? ',
+        h('button', { class: 'linklike', 'data-act': 'copytext' }, 'Copy the text instead'));
+    }
+    var page = h('main', { class: 'page editor' },
+      h('header', { class: 'ed-bar' },
+        h('button', { class: 'btn ghost', 'data-act': 'home' }, icon('back'), 'Home'),
+        h('h1', { text: 'Board editor' }),
+        h('div', { class: 'ed-tools' },
+          h('button', { class: 'btn', 'data-act': 'ai' }, icon('spark'), 'AI instructions'),
+          h('button', { class: 'btn', 'data-act': 'download' }, icon('download'), 'Download .txt'),
+          h('button', { class: 'btn primary', 'data-act': 'play' }, icon('play'), 'Play this board'))),
+      status,
+      S.edErrors ? errorBox(S.edErrors, 'text', null, S.edErrTitle || 'Fix these, then try again.') : null,
+      h('div', { class: 'ed-meta' },
+        field('Title', h('input', { type: 'text', class: 'inp', value: d.title, placeholder: 'Optional', 'data-k': 'title' })),
+        h('div', null,
+          h('span', { class: 'lbl', text: 'Teams' }),
+          h('div', { class: 'ed-teams' }, teamEls,
+            d.teams.length < F.limits.maxTeams ? h('button', { class: 'btn ghost', 'data-act': 'add-team' }, icon('plus'), 'Team') : null))),
+      h('div', { class: 'ed-grid' }, cards),
+      h('section', { class: 'ed-final' },
+        h('h2', null, icon('trophy'), 'Final Round', h('span', { class: 'opt', text: 'optional' })),
+        h('div', { class: 'ed-final-grid' },
+          field('Category', h('input', { type: 'text', class: 'inp', value: d.final.category, 'data-k': 'fc' })),
+          field('Clue', h('textarea', { class: 'inp', rows: '2', value: d.final.clue, 'data-k': 'fq' })),
+          field('Answer', h('input', { type: 'text', class: 'inp', value: d.final.answer, 'data-k': 'fa' })))),
+      h('div', { class: 'ed-foot' }, h('button', { class: 'btn ghost', 'data-act': 'clear' }, icon('trash'), 'Clear the editor')));
+    page.addEventListener('input', onEdInput);
+    page.addEventListener('change', onEdInput);
+    page.addEventListener('click', onEdClick);
+    app.appendChild(page);
+  }
+
+  function onEdInput(e) {
+    var t = e.target, k = t.getAttribute && t.getAttribute('data-k');
+    if (!k || !S.draft) return;
+    var p = k.split(':'), d = S.draft, a = +p[1], b = +p[2];
+    switch (p[0]) {
+      case 'title': d.title = t.value; break;
+      case 'team': d.teams[a] = t.value; break;
+      case 'cat': d.categories[a].name = t.value; break;
+      case 'val': d.categories[a].clues[b].value = t.value; break;
+      case 'q': d.categories[a].clues[b].clue = t.value; break;
+      case 'a': d.categories[a].clues[b].answer = t.value; break;
+      case 'dd': d.categories[a].clues[b].dd = !!t.checked; break;
+      case 'fc': d.final.category = t.value; break;
+      case 'fq': d.final.clue = t.value; break;
+      case 'fa': d.final.answer = t.value; break;
+      default: return;
+    }
+    saveDraftSoon();
+  }
+
+  function rerenderEditor(focusKey) {
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    render();
+    window.scrollTo(0, y);
+    if (focusKey) {
+      var el = app.querySelector('[data-k="' + focusKey + '"]');
+      if (el) { try { el.focus(); } catch (e) { /* ignore */ } }
+    }
+  }
+
+  function onEdClick(e) {
+    var b = e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!b) return;
+    var p = b.getAttribute('data-act').split(':'), d = S.draft, a = +p[1], c = +p[2], focusKey = null;
+    switch (p[0]) {
+      case 'home': saveDraftNow(); go('start'); return;
+      case 'ai': openAI(); return;
+      case 'play': playDraft(); return;
+      case 'download': downloadDraft(); return;
+      case 'copytext': copyPanel(F.toText(draftToBoard(d).board)); return;
+      case 'clear':
+        confirmBox('Clear the editor?', 'Every category, clue and answer in the editor will be erased.', 'Clear').then(function (ok) {
+          if (!ok) return;
+          S.draft = blankDraft(); S.edErrors = null; S.edStatus = '';
+          saveDraftNow(); rerenderEditor();
+          window.scrollTo(0, 0);
+        });
+        return;
+      case 'add-team':
+        if (d.teams.length < F.limits.maxTeams) { d.teams.push('Team ' + (d.teams.length + 1)); focusKey = 'team:' + (d.teams.length - 1); }
+        break;
+      case 'del-team':
+        if (d.teams.length > 2) d.teams.splice(a, 1);
+        break;
+      case 'add-cat':
+        if (d.categories.length < F.limits.cats) {
+          var rows = 0;
+          d.categories.forEach(function (x) { rows = Math.max(rows, x.clues.length); });
+          d.categories.push(blankCat(rows || 5));
+          focusKey = 'cat:' + (d.categories.length - 1);
+        }
+        break;
+      case 'del-cat':
+        var cat = d.categories[a];
+        var hasContent = trim(cat.name) || cat.clues.some(function (q) { return trim(q.clue) || trim(q.answer); });
+        var remove = function () { d.categories.splice(a, 1); saveDraftNow(); rerenderEditor(); };
+        if (hasContent) {
+          confirmBox('Remove this category?', '“' + (trim(cat.name) || 'Category ' + (a + 1)) + '” and its clues will be removed.', 'Remove').then(function (ok) { if (ok) remove(); });
+        } else remove();
+        return;
+      case 'add-clue':
+        var cc = d.categories[a];
+        if (cc.clues.length < F.limits.clues) { cc.clues.push(blankClue(cc.clues.length)); focusKey = 'q:' + a + ':' + (cc.clues.length - 1); }
+        break;
+      case 'del-clue':
+        d.categories[a].clues.splice(c, 1);
+        break;
+      default: return;
+    }
+    saveDraftNow();
+    rerenderEditor(focusKey);
+  }
+
+  function showEditorErrors(errors, title) {
+    S.edErrors = errors; S.edErrTitle = title; S.edStatus = '';
+    rerenderEditor();
+    focusErrors();
+  }
+  function playDraft() {
+    saveDraftNow();
+    var res = draftToBoard(S.draft);
+    if (res.errors.length) { showEditorErrors(res.errors, 'Fix these, then press Play.'); return; }
+    S.edErrors = null;
+    var text = F.toText(res.board), parsed = F.parse(text);
+    var board = parsed.errors.length ? res.board : parsed.board;
+    startGame(board, function () { S.text = text; S.errors = null; saveTextNow(); });
+  }
+  function downloadDraft() {
+    saveDraftNow();
+    var res = draftToBoard(S.draft);
+    if (res.errors.length) { showEditorErrors(res.errors, 'Fix these, then download.'); return; }
+    S.edErrors = null;
+    var text = F.toText(res.board), name = slug(res.board.title) + '.txt';
+    if (downloadText(text, name)) { S.edStatus = name; rerenderEditor(); return; }
+    S.edStatus = '';
+    rerenderEditor();
+    copyPanel(text, 'Downloads aren’t available here. Select all and copy the board, then paste it into a document to keep it.');
+  }
+
+  /* =================== Game =================== */
+  function renderGame() {
+    var g = S.game;
+    if (g.mode === 'clue' && g.cur) renderClue();
+    else if (g.mode === 'final' && g.fin && g.board.final) renderFinal();
+    else { g.mode = 'board'; renderBoard(); }
+  }
+
+  function tool(name, label, onClick, disabled, title, extra) {
+    return h('button', { class: 'tool' + (extra ? ' ' + extra : ''), onclick: onClick, disabled: !!disabled, title: title || label }, icon(name), label);
+  }
+
+  function renderBoard() {
+    var g = S.game, b = g.board, n = b.categories.length, rows = rowsOf(b), ci, r;
+    var grid = h('div', { class: 'board' });
+    grid.style.gridTemplateColumns = 'repeat(' + n + ', minmax(0, 1fr))';
+    grid.style.gridTemplateRows = '4.4em repeat(' + rows + ', minmax(0, 1fr))';
+    b.categories.forEach(function (c) { grid.appendChild(h('div', { class: 'cat' }, h('div', { class: 'catx', text: c.name }))); });
+    for (r = 0; r < rows; r++) {
+      for (ci = 0; ci < n; ci++) {
+        var cat = b.categories[ci], q = cat.clues[r];
+        if (!q) { grid.appendChild(h('div', { class: 'tile empty', 'aria-hidden': 'true' })); continue; }
+        if (g.used[key(ci, r)]) {
+          grid.appendChild(h('button', { class: 'tile used', disabled: true, 'aria-label': cat.name + ', ' + q.value + ', done' }));
+        } else {
+          grid.appendChild(h('button', { class: 'tile', 'data-c': String(ci), 'data-r': String(r), 'aria-label': cat.name + ' for ' + q.value }, String(q.value)));
+        }
+      }
+    }
+    grid.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('.tile') : null;
+      if (!t || t.disabled || !t.hasAttribute('data-c')) return;
+      openTile(+t.getAttribute('data-c'), +t.getAttribute('data-r'));
+    });
+    var last = g.history[g.history.length - 1];
+    var view = h('div', { class: 'game board-view' },
+      h('header', { class: 'gbar' },
+        h('h1', { class: 'gtitle', text: b.title || 'Quiz Board' }),
+        h('div', { class: 'tools' },
+          tool('undo', 'Undo', undo, !last, last ? 'Undo ' + last.label : 'Nothing to undo'),
+          b.final ? tool('trophy', 'Final', openFinal, false, 'Final Round', allUsed(g) ? 'hot' : '') : null,
+          FS.ok ? (FS.on() ? tool('shrink', 'Exit full screen', FS.toggle) : tool('expand', 'Full screen', FS.toggle)) : null,
+          tool('restart', 'New game', askNewGame),
+          tool('home', 'Home', function () { go('start'); }))),
+      grid,
+      teamBar(g));
+    app.appendChild(view);
+    fitBoard(view);
+    if (S.kbd && S.lastTile) {
+      var el = grid.querySelector('[data-c="' + S.lastTile[0] + '"][data-r="' + S.lastTile[1] + '"]') || grid.querySelector('.tile[data-c]');
+      if (el) el.focus();
+    }
+  }
+
+  function teamBar(g) {
+    var bar = h('div', { class: 'teams' });
+    bar.style.gridTemplateColumns = 'repeat(' + g.teams.length + ', minmax(0, 1fr))';
+    g.teams.forEach(function (t, i) {
+      bar.appendChild(h('button', {
+        class: 'team t' + i, title: 'Edit name or score', 'aria-label': t.name + ', ' + fmt(t.score) + ' points. Edit name or score.',
+        onclick: function () { editTeam(i); }
+      }, icon('edit', 'tedit'), h('span', { class: 'tname', text: t.name }), h('span', { class: 'tscore', text: fmt(t.score) })));
+    });
+    return bar;
+  }
+
+  function editTeam(i) {
+    var g = S.game, t = g.teams[i], step = minValue(g.board);
+    var name = h('input', { type: 'text', class: 'inp', value: t.name, maxlength: '40' });
+    var score = h('input', { type: 'text', inputmode: 'numeric', class: 'inp', value: String(t.score), 'aria-label': 'Score' });
+    var msg = h('p', { class: 'field-err', role: 'alert' });
+    function bump(dlt) { var v = parseScore(score.value); if (v === null) v = t.score; score.value = String(v + dlt); msg.textContent = ''; }
+    function save() {
+      var v = parseScore(score.value);
+      if (v === null) { msg.textContent = 'Type a whole number, like 300 or -100.'; score.focus(); return; }
+      t.name = F.cleanTeam(name.value) || t.name;
+      if (v !== t.score) {
+        var deltas = zeros(g.teams.length);
+        deltas[i] = v - t.score;
+        g.history.push({ t: 'adjust', deltas: deltas, label: t.name + ' ' + signed(v - t.score) });
+        t.score = v;
+      }
+      saveGame();
+      closeModal(true);
+      render();
+    }
+    openModal([
+      h('h2', { id: 'modal-title' }, icon('edit'), 'Edit team'),
+      h('form', { onsubmit: function (e) { e.preventDefault(); save(); } },
+        field('Name', name),
+        h('div', { class: 'field' },
+          h('span', { text: 'Score' }),
+          h('div', { class: 'stepper' },
+            h('button', { type: 'button', class: 'btn', 'aria-label': 'Subtract ' + step, onclick: function () { bump(-step); } }, '−' + fmt(step)),
+            score,
+            h('button', { type: 'button', class: 'btn', 'aria-label': 'Add ' + step, onclick: function () { bump(step); } }, '+' + fmt(step)))),
+        msg,
+        h('div', { class: 'modal-actions' },
+          h('button', { type: 'submit', class: 'btn primary' }, 'Save'),
+          h('button', { type: 'button', class: 'btn', onclick: function () { closeModal(); } }, 'Cancel')))
+    ], { focus: name, after: function () { try { name.select(); } catch (e) { /* ignore */ } } });
+  }
+
+  function openTile(c, r) {
+    var g = S.game, q = clueAt(g, c, r);
+    if (!q || g.used[key(c, r)]) return;
+    g.cur = { c: c, r: r, dd: !!q.dd, step: q.dd ? 'intro' : 'clue', team: -1, wager: null, wtext: '', revealed: false, marks: zeros(g.teams.length) };
+    g.mode = 'clue';
+    S.lastTile = [c, r];
+    S.anim = 'open';
+    saveGame();
+    render();
+  }
+
+  function canReveal() {
+    var g = S.game;
+    if (!g) return false;
+    if (g.mode === 'clue' && g.cur) return !g.cur.revealed && (!g.cur.dd || g.cur.step === 'clue');
+    if (g.mode === 'final' && g.fin) return g.fin.step === 'clue';
+    return false;
+  }
+  function revealNow() {
+    if (!canReveal()) return;
+    var g = S.game;
+    if (g.mode === 'clue') g.cur.revealed = true; else g.fin.step = 'answer';
+    S.anim = 'reveal';
+    saveGame();
+    render();
+  }
+
+  function backFromClue() {
+    var g = S.game;
+    if (g.cur && g.cur.revealed) { finishClue(); return; }
+    g.cur = null;           // answer not shown yet: the tile stays open
+    g.mode = 'board';
+    saveGame();
+    render();
+  }
+  function escBack() {
+    var g = S.game;
+    if (!g) return;
+    if (g.mode === 'clue') backFromClue();
+    else if (g.mode === 'final') { g.mode = 'board'; saveGame(); render(); }
+  }
+
+  function markClue(ti, sign) { var m = S.game.cur.marks; m[ti] = m[ti] === sign ? 0 : sign; saveGame(); refreshScoring('m' + ti + (sign > 0 ? 'p' : 'n')); }
+  function markFinal(ti, sign) { var m = S.game.fin.marks; m[ti] = m[ti] === sign ? 0 : sign; saveGame(); refreshScoring('m' + ti + (sign > 0 ? 'p' : 'n')); }
+
+  function finishClue() {
+    var g = S.game, cur = g.cur, q = clueAt(g, cur.c, cur.r);
+    var amt = cur.dd ? (cur.wager || 0) : q.value;
+    var deltas = cur.marks.map(function (m) { return m * amt; });
+    g.used[key(cur.c, cur.r)] = true;
+    g.history.push({ t: 'clue', key: key(cur.c, cur.r), deltas: deltas, label: g.board.categories[cur.c].name + ' ' + q.value });
+    g.teams.forEach(function (t, i) { t.score += deltas[i] || 0; });
+    g.cur = null;
+    g.mode = 'board';
+    saveGame();
+    render();
+  }
+
+  function currentScoring() {
+    var g = S.game;
+    if (g.mode === 'clue') {
+      var cur = g.cur, q = clueAt(g, cur.c, cur.r), amt = cur.dd ? (cur.wager || 0) : q.value;
+      return { teams: cur.dd ? [cur.team] : idxs(g.teams.length), amount: function () { return amt; }, marks: cur.marks, onMark: markClue, onDone: finishClue };
+    }
+    var f = g.fin;
+    return { teams: idxs(g.teams.length), amount: function (i) { return Number(f.wagers[i]) || 0; }, marks: f.marks, onMark: markFinal, onDone: finishFinal, doneLabel: 'Final scores', noneLabel: 'Final scores' };
+  }
+
+  function scoringRow(sc) {
+    var g = S.game, row = h('div', { class: 'score-row' }), any = false;
+    row.style.gridTemplateColumns = 'repeat(' + sc.teams.length + ', minmax(0, 1fr)) auto';
+    sc.teams.forEach(function (ti) {
+      var t = g.teams[ti], amt = sc.amount(ti), m = sc.marks[ti] || 0;
+      if (m) any = true;
+      row.appendChild(h('div', { class: 'sc-team t' + ti },
+        h('div', { class: 'sc-name' }, h('span', { class: 'sc-n', text: t.name }), h('span', { class: 'sc-s', text: fmt(t.score + m * amt) })),
+        h('div', { class: 'sc-btns' },
+          h('button', { class: 'mark plus' + (m === 1 ? ' on' : ''), 'data-id': 'm' + ti + 'p', 'aria-pressed': m === 1 ? 'true' : 'false',
+            'aria-label': t.name + ' right, plus ' + amt, onclick: function () { sc.onMark(ti, 1); } }, m === 1 ? icon('check') : null, '+' + fmt(amt)),
+          h('button', { class: 'mark minus' + (m === -1 ? ' on' : ''), 'data-id': 'm' + ti + 'n', 'aria-pressed': m === -1 ? 'true' : 'false',
+            'aria-label': t.name + ' wrong, minus ' + amt, onclick: function () { sc.onMark(ti, -1); } }, m === -1 ? icon('x') : null, '−' + fmt(amt)))));
+    });
+    var label = any ? (sc.doneLabel || 'Done') : (sc.noneLabel || 'No one');
+    row.appendChild(h('button', { class: 'btn done-btn' + (any || sc.doneLabel ? ' primary' : ''), 'data-id': 'done', onclick: sc.onDone }, label, icon('arrow')));
+    return row;
+  }
+  function refreshScoring(focusId) {
+    var a = app.querySelector('.cv-actions');
+    if (!a) { render(); return; }
+    a.innerHTML = '';
+    a.appendChild(scoringRow(currentScoring()));
+    if (S.kbd && focusId) {
+      var b = a.querySelector('[data-id="' + focusId + '"]');
+      if (b) b.focus();
+    }
+  }
+
+  function topBar(meta, onBack) {
+    return h('div', { class: 'cv-top' },
+      h('div', { class: 'side' }, h('button', { class: 'tool', onclick: onBack, title: 'Back to the board (Esc)' }, icon('back'), 'Board')),
+      h('div', { class: 'cv-meta', text: meta }),
+      h('div', { class: 'side' }));
+  }
+
+  function renderQA(o) {
+    var revealed = o.revealed;
+    var view = h('div', { class: 'game cv' + (revealed ? ' revealed' : '') + (S.anim === 'open' ? ' fade' : ''), tabindex: '-1' },
+      topBar(o.meta, escBack),
+      h('div', { class: 'qbox' }, h('div', { class: 'qtext', text: o.clue })),
+      revealed ? h('div', { class: 'abox' + (S.anim === 'reveal' ? ' fade' : '') },
+        h('div', { class: 'alabel', text: 'Answer' }),
+        h('div', { class: 'abody' }, h('div', { class: 'atext', text: o.answer }))) : null,
+      h('div', { class: 'cv-actions' },
+        revealed ? scoringRow(currentScoring())
+          : h('button', { class: 'btn primary huge', id: 'reveal-btn', onclick: revealNow }, icon('eye'), 'Show answer')));
+    // A short answer needs less room, so the clue keeps more of the screen.
+    var abox = view.querySelector('.abox'), alen = String(o.answer).length;
+    if (abox) abox.style.flexGrow = alen <= 40 ? '0.6' : alen <= 90 ? '0.9' : '1.2';
+    app.appendChild(view);
+    fitView(view);
+    if (S.kbd) {
+      if (!revealed) { var rb = view.querySelector('#reveal-btn'); if (rb) rb.focus(); }
+      else view.focus();
+    }
+  }
+
+  function renderClue() {
+    var g = S.game, cur = g.cur, cat = g.board.categories[cur.c], q = cat.clues[cur.r];
+    if (cur.dd && cur.step === 'intro') { renderDDIntro(g, cur, cat, q); return; }
+    if (cur.dd && cur.step === 'wager') { renderDDWager(g, cur, cat); return; }
+    var meta = cur.dd
+      ? 'Daily Double · ' + g.teams[cur.team].name + ' · ' + fmt(cur.wager || 0)
+      : cat.name + ' · ' + q.value;
+    renderQA({ meta: meta, clue: q.clue, answer: q.answer, revealed: cur.revealed });
+  }
+
+  function renderDDIntro(g, cur, cat, q) {
+    var picks = g.teams.map(function (t, i) {
+      return h('button', { class: 'pick t' + i, onclick: function () { cur.team = i; cur.step = 'wager'; saveGame(); render(); } },
+        h('span', { class: 'pick-n', text: t.name }), h('span', { class: 'pick-s', text: fmt(t.score) }));
+    });
+    var view = h('div', { class: 'game cv' + (S.anim === 'open' ? ' fade' : '') },
+      topBar(cat.name + ' · ' + q.value, escBack),
+      h('div', { class: 'stage' },
+        h('div', { class: 'dd-title' + (S.anim === 'open' ? ' pop' : '') }, 'Daily', h('br'), 'Double!'),
+        h('div', { class: 'stage-ask', text: 'Which team is playing?' }),
+        h('div', { class: 'picks' }, picks)));
+    app.appendChild(view);
+    if (S.kbd) picks[0].focus();
+  }
+
+  function renderDDWager(g, cur, cat) {
+    var t = g.teams[cur.team], max = maxWager(g, t);
+    var input = h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', class: 'wager-in', id: 'dd-wager',
+      value: cur.wtext || (cur.wager != null ? String(cur.wager) : ''),
+      oninput: function () { cur.wtext = input.value; msg.textContent = ''; saveGame(); } });
+    var msg = h('div', { class: 'wager-msg', role: 'alert' });
+    var form = h('form', { class: 'stage', onsubmit: function (e) {
+      e.preventDefault();
+      var v = parseWager(input.value, max);
+      if (v === null) { msg.textContent = 'Enter a number from 0 to ' + fmt(max) + '.'; input.focus(); return; }
+      cur.wager = v; cur.step = 'clue'; S.anim = 'open';
+      saveGame(); render();
+    } },
+      h('label', { class: 'wager-label', 'for': 'dd-wager', text: t.name + ' wagers' }),
+      input,
+      h('div', { class: 'wager-hint', text: '0 to ' + fmt(max) }),
+      msg,
+      h('button', { type: 'submit', class: 'btn primary huge' }, 'Show clue', icon('arrow')),
+      h('button', { type: 'button', class: 'ghost-link', onclick: function () { cur.step = 'intro'; cur.wtext = ''; saveGame(); render(); } }, 'Change team'));
+    var view = h('div', { class: 'game cv' }, topBar('Daily Double · ' + cat.name, escBack), form);
+    app.appendChild(view);
+    try { input.focus(); } catch (e) { /* ignore */ }
+  }
+
+  /* ----- Final Round ----- */
+  function openFinal() {
+    var g = S.game;
+    if (!g.board.final) return;
+    if (!g.fin) g.fin = { step: 'category', wagers: g.teams.map(function () { return ''; }), marks: zeros(g.teams.length), done: false };
+    if (g.fin.done) g.fin.step = 'results';
+    g.mode = 'final';
+    S.anim = 'open';
+    saveGame();
+    render();
+  }
+  function finishFinal() {
+    var g = S.game, f = g.fin;
+    var deltas = f.marks.map(function (m, i) { return m * (Number(f.wagers[i]) || 0); });
+    g.teams.forEach(function (t, i) { t.score += deltas[i] || 0; });
+    g.history.push({ t: 'final', deltas: deltas, label: 'Final Round' });
+    f.done = true;
+    f.step = 'results';
+    S.anim = 'open';
+    saveGame();
+    render();
+  }
+
+  function renderFinal() {
+    var g = S.game, f = g.fin, fx = g.board.final, body;
+    if (f.step === 'clue' || f.step === 'answer') {
+      renderQA({ meta: 'Final Round · ' + fx.category, clue: fx.clue, answer: fx.answer, revealed: f.step === 'answer' });
+      return;
+    }
+    var first = null;
+    if (f.step === 'category') {
+      body = h('div', { class: 'stage' },
+        h('div', { class: 'kicker', text: 'Final Round' }),
+        h('div', { class: 'fin-cat' + (S.anim === 'open' ? ' pop' : ''), text: fx.category }),
+        h('div', { class: 'stage-ask', text: 'Each team writes down a wager.' }),
+        first = h('button', { class: 'btn primary huge', onclick: function () { f.step = 'wager'; saveGame(); render(); } }, 'Enter wagers', icon('arrow')));
+    } else if (f.step === 'wager') {
+      var inputs = [], errs = [];
+      var grid = h('div', { class: 'fw-grid' });
+      grid.style.gridTemplateColumns = 'repeat(' + g.teams.length + ', minmax(0, 1fr))';
+      g.teams.forEach(function (t, i) {
+        var inp = h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', class: 'wager-in', 'aria-label': t.name + ' wager',
+          value: f.wagers[i] == null ? '' : String(f.wagers[i]),
+          oninput: function () { f.wagers[i] = inp.value; errs[i].textContent = ''; saveGame(); } });
+        var er = h('span', { class: 'fw-err', role: 'alert' });
+        inputs.push(inp); errs.push(er);
+        grid.appendChild(h('label', { class: 'fw-team t' + i },
+          h('span', { class: 'fw-name', text: t.name }),
+          h('span', { class: 'fw-score', text: fmt(t.score) + ' points' }),
+          inp,
+          h('span', { class: 'fw-hint', text: '0 to ' + fmt(maxWager(g, t)) }),
+          er));
+      });
+      body = h('form', { class: 'stage', onsubmit: function (e) {
+        e.preventDefault();
+        var bad = null;
+        g.teams.forEach(function (t, i) {
+          var mx = maxWager(g, t), v = trim(inputs[i].value) === '' ? 0 : parseWager(inputs[i].value, mx);
+          if (v === null) { errs[i].textContent = 'Enter 0 to ' + fmt(mx); if (!bad) bad = inputs[i]; }
+          else { errs[i].textContent = ''; f.wagers[i] = v; }
+        });
+        if (bad) { bad.focus(); return; }
+        f.step = 'clue'; S.anim = 'open';
+        saveGame(); render();
+      } },
+        h('div', { class: 'stage-ask', text: 'Type each team’s wager.' }),
+        grid,
+        h('button', { type: 'submit', class: 'btn primary huge' }, 'Show clue', icon('arrow')));
+      first = inputs[0];
+    } else {
+      var order = idxs(g.teams.length).sort(function (a, b) { return g.teams[b].score - g.teams[a].score || a - b; });
+      var best = g.teams[order[0]].score, rank = 0, prev = null;
+      body = h('div', { class: 'stage' },
+        h('div', { class: 'kicker', text: 'Final scores' }),
+        h('ol', { class: 'res-list' }, order.map(function (ti, k) {
+          var t = g.teams[ti], win = t.score === best;
+          if (t.score !== prev) { rank = k + 1; prev = t.score; }
+          return h('li', { class: 'res-row t' + ti + (win ? ' win' : '') + (S.anim === 'open' ? ' fade' : '') },
+            h('span', { class: 'res-rank', text: ordinal(rank) }),
+            h('span', { class: 'res-name', text: t.name }),
+            win ? h('span', { class: 'res-win' }, icon('trophy'), 'Winner') : null,
+            h('span', { class: 'res-score', text: fmt(t.score) }));
+        })),
+        first = h('button', { class: 'btn primary huge', onclick: askNewGame }, icon('restart'), 'New game'));
+    }
+    var view = h('div', { class: 'game cv' + (S.anim === 'open' ? ' fade' : '') }, topBar(f.step === 'wager' ? 'Final Round · ' + fx.category : '', escBack), body);
+    app.appendChild(view);
+    if (f.step === 'wager' && first) { try { first.focus(); } catch (e) { /* ignore */ } }
+    else if (S.kbd && first) first.focus();
+  }
+
+  /* ----- Undo, new game ----- */
+  function undo() {
+    var g = S.game, e = g.history.pop();
+    if (!e) return;
+    g.teams.forEach(function (t, i) { t.score -= e.deltas[i] || 0; });
+    if (e.t === 'clue') { delete g.used[e.key]; var p = e.key.split('-'); S.lastTile = [+p[0], +p[1]]; }
+    if (e.t === 'final' && g.fin) { g.fin.done = false; g.fin.step = 'answer'; }
+    saveGame();
+    render();
+    toast('Undid ' + e.label);
+  }
+  function askNewGame() {
+    confirmBox('Start a new game?', 'Scores and used tiles reset. Team names stay.', 'New game').then(function (ok) {
+      if (!ok) return;
+      var names = S.game.teams.map(function (t) { return t.name; });
+      S.game = makeGame(S.game.board);
+      S.game.teams.forEach(function (t, i) { t.name = names[i]; });
+      S.lastTile = null;
+      saveGame();
+      render();
+      toast('New game');
+    });
+  }
+
+  /* ---------- Keyboard ---------- */
+  function isField(el) {
+    if (!el || !el.tagName) return false;
+    var tag = el.tagName;
+    if (tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable) return true;
+    if (tag === 'INPUT') return ['button', 'submit', 'reset', 'image', 'hidden'].indexOf((el.type || '').toLowerCase()) === -1;
+    return false;
+  }
+  function isControl(el) {
+    if (!el || !el.tagName) return false;
+    return el.tagName === 'BUTTON' || el.tagName === 'A' || el.getAttribute('role') === 'button';
+  }
+  document.addEventListener('keydown', function (e) {
+    S.kbd = true;
+    var k = e.key;
+    if (M) {
+      if (k === 'Escape' || k === 'Esc') { e.preventDefault(); closeModal(); }
+      else if (k === 'Tab') trapTab(e);
+      return;
+    }
+    if (S.view !== 'game' || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (isField(e.target)) return;
+    if (k === 'Escape' || k === 'Esc') { e.preventDefault(); escBack(); return; }
+    if (k === ' ' || k === 'Spacebar' || k === 'Enter') {
+      if (isControl(e.target)) return;       // a focused button handles its own key
+      if (canReveal()) { e.preventDefault(); if (!e.repeat) revealNow(); }
+    }
+  });
+  document.addEventListener('mousedown', function () { S.kbd = false; }, true);
+  document.addEventListener('touchstart', function () { S.kbd = false; }, true);
+
+  var resizeTimer;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      computeScale();
+      if (S.view === 'game') fitView(app.firstChild);
+    }, 120);
+  });
+
+  /* ---------- Start ---------- */
+  function init() {
+    computeScale();
+    S.text = store.get(K.text) || '';
+    S.game = validGame(store.getJSON(K.game));
+    S.draft = validDraft(store.getJSON(K.draft));
+    var v = store.get(K.view);
+    S.view = (v === 'game' && S.game) ? 'game' : (v === 'editor' ? 'editor' : 'start');
+    render();
+  }
+  init();
+
+  // For checking things in the browser console.
+  window.QuizBoard = { format: F, state: function () { return S; } };
+})();
+</script>
+</body>
+</html>
