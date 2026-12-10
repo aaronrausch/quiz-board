@@ -67,11 +67,18 @@ Make columns **Category, Value, Clue, Answer, Daily Double** (type `yes` for a D
 
 ## Playing
 
-- Click a tile to show its clue. Press **Show answer** (or Space or Enter).
-- Mark each team **+** or **−**, then press **Done**. Press **No one** if nobody got it. The tile goes dark.
-- **Esc** goes back to the board. If the answer wasn't shown yet, the tile stays open.
-- Daily Double: pick the team, type the wager (up to the team's score or the board's top value, whichever is higher), then show the clue.
-- Final Round: press **Final** on the board, show the category, type each team's wager, show the clue, show the answer, then mark each team right or wrong.
-- Click a team at the bottom to rename it or fix its score. **Undo** takes back the last score.
-- **Full screen** fills the projector. In Chrome, hold Esc to leave full screen.
-- The game saves itself in the browser, so a reload picks up where you left off. **New game** resets the scores and tiles.
+Click a tile to show its clue. Press **Show answer**, or press Space or Enter, to show the answer under the clue.
+
+Below the answer, each team has a ✓ button and a ✗ button with its score between them. Press ✓ for a team that answered correctly and ✗ for a team that answered incorrectly, and the score changes to show the result. Leave both buttons alone for a team that did not answer. Press **Done** to keep the scores and go back to the board. The tile then goes dark.
+
+Press Esc to go back to the board. If the answer has not been shown yet, the tile stays open so that it can be chosen again later.
+
+When a tile is a Daily Double, Quiz Board asks which team is playing and then asks for that team's wager. The wager can be any amount from 0 up to the team's score or the board's highest value, whichever is higher. Press **Show clue** to see the clue.
+
+To play the Final Round, press **Final** at the top of the board. The button turns gold when every tile has been played. Quiz Board shows the category first so that each team can write down a wager. Type the wagers, show the clue and the answer, and then mark each team with ✓ or ✗. A blank wager counts as 0.
+
+Click a team at the bottom of the board to rename it or to correct its score. **Undo** takes back the last score that was added.
+
+**Full screen** fills the projector. In Chrome, hold Esc to leave full screen.
+
+The game saves itself in the browser, so reloading the page picks up where you left off. **New game** sets the scores back to zero and opens all the tiles again. The team names stay the same.
